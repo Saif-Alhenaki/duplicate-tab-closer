@@ -8,6 +8,10 @@ declare namespace chrome.tabs {
     /** Firefox only: hidden by a tab-group extension. */
     hidden?: boolean;
   }
+  interface CreateProperties {
+    /** Firefox only: open the tab in this container. */
+    cookieStoreId?: string;
+  }
 }
 
 declare namespace chrome.commands {

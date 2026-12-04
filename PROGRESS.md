@@ -18,8 +18,8 @@ updated: 2026-12-05 02:10
 - [x] 1.2 Dev tooling — sonnet:medium · TS 7.0.2, web-ext 10.9, stage list ok
 - [x] 1.3 matcher.js — opus · all 274 cases pass
 - [x] 1.4 URL cases + check script — sonnet:high · 274 cases, 0.08 s
-- [~] 1.5 background.js rewrite — opus
-- [ ] 1.6 i18n core: i18n.js + en/ar messages — opus
+- [x] 1.5 background.js rewrite — opus · tsc clean
+- [~] 1.6 i18n core: i18n.js + en/ar messages — opus
 - [ ] 1.7 Popup redesign + test page + screenshots — sonnet:high
 - [ ] 1.8 Settings page — sonnet:high
 - [ ] 1.9 Fresh-head review — opus:xhigh
@@ -43,6 +43,10 @@ updated: 2026-12-05 02:10
 - Matcher, stricter than 1.1.0: pk_, ga_ and fb_ prefixes became exact name lists (pk_id can be a real id); share_token is no longer dropped (it can be an access token); bare flags like ?print are kept; + vs %20 and / vs %2F stay different
 - Added: more hash-routed hosts (diagrams.net, Telegram Web, Outlook, iCloud, Zoho, Excalidraw…) and a Wikipedia mobile rule — Telegram #chat ids and draw.io #G file ids would otherwise wrongly match
 - Added: Firefox tabs hidden by tab-group extensions are never counted or closed
+- Popup favicons: only icons the browser already holds as data: addresses are shown, others get the letter circle — loading a site's icon URL would be a network request (Chrome gives https icon URLs, so Chrome users mostly see letters)
+- Auto-close: a fresh browser session counts every open tab as settled, so start-up session restore never auto-closes; after a worker wake, an unseen loading tab is checked
+- Added: if auto-close removes the tab on screen in that window, the new copy is shown first; auto-closes within 3 s share one Undo
+- Undo: a window that is gone gets a new window; a Firefox container tab comes back in its container, or in the default one if Firefox refuses (no cookies permission)
 
 ## Later
 

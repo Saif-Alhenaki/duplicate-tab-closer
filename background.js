@@ -1,255 +1,636 @@
-// Cross-browser API
-const api = (typeof browser !== "undefined") ? browser : chrome;
-const KEY = "tabLastAccessed";
+// @ts-check
+/*
+ * background.js — the extension's engine.
+ *
+ * Owns: tab tracking, the last-used times, duplicate groups, the badge,
+ * closing, auto-close, the undo list, the keyboard shortcut and every message
+ * from the popup and settings page.
+ *
+ * Chrome runs this file as a service worker and loads matcher.js here.
+ * Firefox runs it as a background script and lists matcher.js before it in
+ * the manifest. Either way matchKey, groupKey and isSkippable are global.
+ *
+ * The worker can be stopped and woken at any time, so everything that must
+ * survive lives in storage.session behind one in-memory copy, and every
+ * handler waits for `ready` before it touches that copy.
+ */
+if (typeof importScripts === "function") importScripts("matcher.js");
 
-// --- URL normalization --------------------------------------------------
-// Goal: ignore "noise" that doesn't change the page (tracking codes, www.,
-// trailing slashes, # fragments, capitalization in host) while keeping the
-// real content params that DO change the page (v, q, id, page, category…).
-const TRACKING_PARAMS = new Set([
-  // Google Analytics + Ads
-  "gclid", "gclsrc", "dclid", "wbraid", "gbraid",
-  "gad_source", "gad_campaignid", "gad_campaign", "gad", "gad_id",
-  // Facebook / Meta
-  "fbclid", "fb_action_ids", "fb_action_types", "fb_ref", "fb_source",
-  // Microsoft / Bing
-  "msclkid",
-  // Yandex
-  "yclid", "ymclid", "_openstat",
-  // Mailchimp
-  "mc_cid", "mc_eid",
-  // HubSpot
-  "_hsenc", "_hsmi", "hsctatracking", "__hssc", "__hstc", "__hsfp",
-  // Instagram
-  "igshid", "igsh",
-  // TikTok
-  "ttclid",
-  // Twitter / X
-  "twclid",
-  // LinkedIn
-  "li_fat_id", "trk", "trkcampaign", "trkinfo",
-  // Vero
-  "vero_id", "vero_conv",
-  // Adobe / Omniture / Webtrekk
-  "wt_mc", "wt_zmc", "s_kwcid", "ef_id",
-  // Generic / share
-  "spm", "share_source", "share_token", "share_id", "share_from",
-  "ref", "ref_src", "ref_url", "referrer", "from",
-  "source", "src", "campaign", "campaignid",
-  // Pinned / oft-seen
-  "_ga", "_gl", "_branch_match_id",
-]);
+(() => {
+  const api = typeof browser !== "undefined" ? browser : chrome;
 
-function isTrackingParam(key) {
-  const k = key.toLowerCase();
-  if (k.startsWith("utm_"))   return true;
-  if (k.startsWith("ga_"))    return true;
-  if (k.startsWith("mtm_"))   return true; // Matomo
-  if (k.startsWith("pk_"))    return true; // Piwik
-  if (k.startsWith("hsa_"))   return true; // HubSpot ads
-  if (k.startsWith("vero_"))  return true;
-  if (k.startsWith("fb_"))    return true;
-  if (k.startsWith("gad_"))   return true;
-  if (k.startsWith("oly_"))   return true;
-  return TRACKING_PARAMS.has(k);
-}
+  /** @typedef {{ autoClose: boolean, showBadge: boolean, language: string }} Settings */
+  /**
+   * A closed tab, as much as Undo needs to bring it back.
+   * @typedef {{ url: string, title: string, windowId: number, index: number, pinned: boolean, incognito: boolean, cookieStoreId?: string }} SavedTab
+   */
+  /** @typedef {{ kind: "manual" | "auto", time: number, tabs: SavedTab[] }} UndoEntry */
+  /** @typedef {chrome.tabs.Tab & { id: number }} LiveTab */
+  /** @typedef {{ key: string, tabs: LiveTab[] }} Group */
 
-function normalizeUrl(raw) {
-  if (!raw) return raw;
-  try {
-    const u = new URL(raw);
+  /** @type {Settings} */
+  const DEFAULTS = { autoClose: false, showBadge: true, language: "auto" };
 
-    // Lower-case protocol and hostname (URLs are case-insensitive there)
-    let host = u.hostname.toLowerCase();
-    // Strip common subdomain prefixes that don't change the page
-    if (host.startsWith("www.")) host = host.slice(4);
-    if (host.startsWith("m.")) host = host.slice(2);     // mobile mirror
-    u.hostname = host;
+  const STORE_LAST_USED = "lastUsed"; // tab id → time it was last used
+  const STORE_KEYS = "settledKeys"; // tab id → group key when its address last settled
+  const STORE_UNDO = "undo"; // the last close action
+  const COMMAND = "close-duplicates";
+  const SETTLE_MS = 1500; // an address counts as settled this long after its last change
+  const UNDO_GRACE_MS = 10000; // tabs reopened by Undo are left alone this long
+  const AUTO_MERGE_MS = 3000; // auto-closes this close together share one Undo
+  const BADGE_DELAY_MS = 150;
+  const BADGE_COLOR = "#d93025";
 
-    // Drop fragment (#section). Anchors don't load different pages.
-    u.hash = "";
+  /** @type {Settings} */
+  let settings = { ...DEFAULTS };
+  /** @type {Map<number, number>} */
+  const lastUsed = new Map();
+  /** @type {Map<number, string>} */
+  const settledKeys = new Map();
+  /** @type {UndoEntry | null} */
+  let undo = null;
 
-    // Drop tracking params
-    const drop = [];
-    for (const k of u.searchParams.keys()) {
-      if (isTrackingParam(k)) drop.push(k);
+  /** Pending "has the address settled?" timers, per tab. */
+  /** @type {Map<number, ReturnType<typeof setTimeout>>} */
+  const settleTimers = new Map();
+  /** Tabs and pages reopened by Undo: auto-close ignores them until the time stored. */
+  /** @type {Map<number, number>} */
+  const restoredTabs = new Map();
+  /** @type {Map<string, number>} */
+  const restoredKeys = new Map();
+  /** Auto-close checks run one at a time, so two copies can never close each other. */
+  let autoChain = Promise.resolve();
+
+  // ---------------------------------------------------------------------------
+  // Keys and groups
+
+  /** @type {Map<string, string>} */
+  const keyCache = new Map();
+
+  /**
+   * The group key of a tab, cached because the same addresses come up on
+   * every event (500+ tabs must stay smooth).
+   * @param {chrome.tabs.Tab} tab
+   */
+  function keyOf(tab) {
+    const cacheKey = (tab.incognito ? "p" : "n") + "|" + (tab.cookieStoreId || "") + "|" + (tab.pendingUrl || tab.url || "");
+    let key = keyCache.get(cacheKey);
+    if (key === undefined) {
+      if (keyCache.size > 5000) keyCache.clear();
+      key = groupKey(tab);
+      keyCache.set(cacheKey, key);
     }
-    for (const k of drop) u.searchParams.delete(k);
+    return key;
+  }
 
-    // Drop params with empty values (e.g. utm_term=&...)
-    const empties = [];
-    for (const [k, v] of u.searchParams.entries()) {
-      if (v === "") empties.push(k);
+  /**
+   * Tabs that can be counted and closed: real pages, not browser pages or
+   * blank tabs, and not Firefox tabs hidden by a tab-group extension.
+   * @param {chrome.tabs.Tab} tab
+   * @returns {tab is LiveTab}
+   */
+  function countable(tab) {
+    return tab.id !== undefined && tab.id >= 0 && !tab.hidden && !isSkippable(tab.pendingUrl || tab.url);
+  }
+
+  /**
+   * Every page that is open more than once, each group's tabs in any order.
+   * @param {chrome.tabs.Tab[]} tabs
+   * @returns {Group[]}
+   */
+  function collectGroups(tabs) {
+    /** @type {Map<string, LiveTab[]>} */
+    const byKey = new Map();
+    for (const t of tabs) {
+      if (!countable(t)) continue;
+      const key = keyOf(t);
+      const list = byKey.get(key);
+      if (list) list.push(t);
+      else byKey.set(key, [t]);
     }
-    for (const k of empties) u.searchParams.delete(k);
-
-    // Sort remaining params so a=1&b=2 == b=2&a=1
-    const entries = [...u.searchParams.entries()].sort(
-      ([a], [b]) => a.localeCompare(b)
-    );
-    u.search = "";
-    for (const [k, v] of entries) u.searchParams.append(k, v);
-
-    // Normalize trailing slash on path
-    let path = u.pathname;
-    if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
-    u.pathname = path;
-
-    return u.toString();
-  } catch {
-    return raw;
-  }
-}
-
-function isSkippable(url) {
-  if (!url) return true;
-  return (
-    url.startsWith("chrome://") ||
-    url.startsWith("chrome-extension://") ||
-    url.startsWith("edge://") ||
-    url.startsWith("opera://") ||
-    url.startsWith("brave://") ||
-    url.startsWith("about:") ||
-    url.startsWith("moz-extension://") ||
-    url === "about:blank"
-  );
-}
-
-// --- Last-touched tracking (persisted via session storage) --------------
-async function loadMap() {
-  try { const r = await api.storage.session.get(KEY); return r[KEY] || {}; }
-  catch { return {}; }
-}
-async function saveMap(m) {
-  try { await api.storage.session.set({ [KEY]: m }); } catch {}
-}
-async function touchTab(tabId) {
-  const m = await loadMap();
-  m[tabId] = Date.now();
-  await saveMap(m);
-  updateBadge();
-}
-async function forgetTab(tabId) {
-  const m = await loadMap();
-  delete m[tabId];
-  await saveMap(m);
-  updateBadge();
-}
-
-async function bootstrap() {
-  const m = await loadMap();
-  const tabs = await api.tabs.query({});
-  const now = Date.now();
-  const live = new Set();
-  for (const t of tabs) {
-    live.add(t.id);
-    if (t.active) m[t.id] = now;
-    else if (!(t.id in m)) m[t.id] = t.lastAccessed || (now - 60000);
-  }
-  for (const id of Object.keys(m)) {
-    if (!live.has(Number(id))) delete m[id];
-  }
-  await saveMap(m);
-  updateBadge();
-}
-
-// --- Duplicate logic ----------------------------------------------------
-async function getDuplicateGroups() {
-  const tabs = await api.tabs.query({});
-  const groups = new Map();
-  for (const t of tabs) {
-    if (isSkippable(t.url)) continue;
-    const key = normalizeUrl(t.url);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(t);
-  }
-  const dups = [];
-  for (const list of groups.values()) if (list.length > 1) dups.push(list);
-  return dups;
-}
-
-async function getDuplicateCount() {
-  const dups = await getDuplicateGroups();
-  let n = 0;
-  for (const g of dups) n += g.length - 1;
-  return n;
-}
-
-async function updateBadge() {
-  try {
-    const n = await getDuplicateCount();
-    await api.action.setBadgeText({ text: n > 0 ? String(n) : "" });
-    if (n > 0) await api.action.setBadgeBackgroundColor({ color: "#d93025" });
-  } catch {}
-}
-
-// mode = "default"     → keep most recently touched tab in each group
-// mode = "keepPinned"  → if a group contains pinned tab(s), close only
-//                        the non-pinned ones; groups with no pinned tabs
-//                        fall back to the default rule
-async function closeDuplicates(mode = "default") {
-  const dups = await getDuplicateGroups();
-  const m = await loadMap();
-  const toClose = [];
-
-  for (const group of dups) {
-    if (mode === "keepPinned") {
-      const hasPinned = group.some(t => t.pinned);
-      if (hasPinned) {
-        for (const t of group) if (!t.pinned) toClose.push(t.id);
-        continue;
-      }
-      // No pinned in this group → fall through to default behavior
-    }
-
-    const sorted = [...group].sort((a, b) => {
-      const ta = m[a.id] ?? a.lastAccessed ?? 0;
-      const tb = m[b.id] ?? b.lastAccessed ?? 0;
-      return tb - ta; // newest-touched first
-    });
-    for (let i = 1; i < sorted.length; i++) toClose.push(sorted[i].id);
+    /** @type {Group[]} */
+    const groups = [];
+    for (const [key, list] of byKey) if (list.length > 1) groups.push({ key, tabs: list });
+    return groups;
   }
 
-  if (toClose.length) {
-    try { await api.tabs.remove(toClose); } catch {}
-  }
-  updateBadge();
-  return toClose.length;
-}
-
-// --- Messages from popup ------------------------------------------------
-api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  (async () => {
-    if (msg?.type === "getStatus") {
-      const count = await getDuplicateCount();
-      sendResponse({ count });
-    } else if (msg?.type === "closeDuplicates") {
-      const closed = await closeDuplicates(msg.mode || "default");
-      sendResponse({ closed });
-    }
-  })();
-  return true; // keep the message channel open for the async response
-});
-
-// --- Events -------------------------------------------------------------
-api.tabs.onActivated.addListener(info => touchTab(info.tabId));
-api.tabs.onCreated.addListener(tab => touchTab(tab.id));
-api.tabs.onRemoved.addListener(id => forgetTab(id));
-api.tabs.onUpdated.addListener((id, info) => {
-  if (info.url || info.status === "complete") updateBadge();
-});
-if (api.tabs.onReplaced) api.tabs.onReplaced.addListener(updateBadge);
-if (api.windows && api.windows.onFocusChanged) {
-  api.windows.onFocusChanged.addListener(async (winId) => {
-    if (winId === api.windows.WINDOW_ID_NONE) return;
+  /**
+   * Duplicate groups with each group's most recently used tab first.
+   * The tab on screen in the focused window always counts as the most recent,
+   * and so does every other window's visible tab against a background tab.
+   */
+  async function findGroups() {
+    const tabs = await api.tabs.query({});
+    const groups = collectGroups(tabs);
+    let focusedWindow = -1;
     try {
-      const [active] = await api.tabs.query({ active: true, windowId: winId });
-      if (active) touchTab(active.id);
+      const w = await api.windows.getLastFocused();
+      if (w && w.id !== undefined) focusedWindow = w.id;
+    } catch {}
+    const now = Date.now();
+    /** @param {LiveTab} t */
+    const rank = (t) =>
+      t.active && t.windowId === focusedWindow ? Number.MAX_SAFE_INTEGER
+        : t.active ? now
+        : lastUsed.get(t.id) ?? t.lastAccessed ?? 0;
+    for (const g of groups) g.tabs.sort((a, b) => rank(b) - rank(a));
+    groups.sort((a, b) => b.tabs.length - a.tabs.length || rank(b.tabs[0]) - rank(a.tabs[0]));
+    return groups;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Storage: one in-memory copy, one write queue
+
+  let writeChain = Promise.resolve();
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let writeTimer;
+
+  /** Writes the current state after a short pause, so bursts of events make one write. */
+  function persistSoon() {
+    clearTimeout(writeTimer);
+    writeTimer = setTimeout(persistNow, 200);
+  }
+
+  /**
+   * Writes a snapshot of the current state now. Writes run strictly one after
+   * another, so a later snapshot can never be overwritten by an earlier one.
+   */
+  function persistNow() {
+    clearTimeout(writeTimer);
+    const data = {
+      [STORE_LAST_USED]: Object.fromEntries(lastUsed),
+      [STORE_KEYS]: Object.fromEntries(settledKeys),
+      [STORE_UNDO]: undo,
+    };
+    writeChain = writeChain.then(() => api.storage.session.set(data)).catch(() => {});
+    return writeChain;
+  }
+
+  /** @param {number} tabId */
+  function touch(tabId) {
+    lastUsed.set(tabId, Date.now());
+    persistSoon();
+  }
+
+  const ready = init();
+
+  async function init() {
+    try {
+      const stored = await api.storage.sync.get(DEFAULTS);
+      settings = readSettings(stored);
+    } catch {}
+
+    /** @type {Record<string, any>} */
+    let saved = {};
+    try {
+      saved = await api.storage.session.get([STORE_LAST_USED, STORE_KEYS, STORE_UNDO]);
+    } catch {}
+    const savedUsed = saved[STORE_LAST_USED] || {};
+    const savedKeys = saved[STORE_KEYS];
+    // No saved keys means a fresh browser session (or a fresh install or
+    // update): every open tab's page counts as already settled, so tabs that
+    // the browser restores at start-up never trigger auto-close.
+    const fresh = !savedKeys;
+
+    let tabs = /** @type {chrome.tabs.Tab[]} */ ([]);
+    try {
+      tabs = await api.tabs.query({});
+    } catch {}
+    for (const t of tabs) {
+      if (t.id === undefined) continue;
+      // Missing times come from the browser's own last-access time, never "now".
+      const used = savedUsed[t.id];
+      lastUsed.set(t.id, typeof used === "number" ? used : t.lastAccessed ?? 0);
+      if (!countable(t)) continue;
+      const known = savedKeys && savedKeys[t.id];
+      if (typeof known === "string") settledKeys.set(t.id, known);
+      // A tab we have never seen that is still loading is most likely the new
+      // tab whose event woke us up: leave it unsettled so it is checked.
+      else if (fresh || t.status === "complete") settledKeys.set(t.id, keyOf(t));
+    }
+    const savedUndo = saved[STORE_UNDO];
+    if (savedUndo && Array.isArray(savedUndo.tabs)) undo = savedUndo;
+    persistNow();
+    scheduleBadge();
+  }
+
+  /**
+   * @param {Record<string, any>} stored
+   * @returns {Settings}
+   */
+  function readSettings(stored) {
+    return {
+      autoClose: typeof stored.autoClose === "boolean" ? stored.autoClose : DEFAULTS.autoClose,
+      showBadge: typeof stored.showBadge === "boolean" ? stored.showBadge : DEFAULTS.showBadge,
+      language: typeof stored.language === "string" ? stored.language : DEFAULTS.language,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Badge
+
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let badgeTimer;
+
+  function scheduleBadge() {
+    clearTimeout(badgeTimer);
+    badgeTimer = setTimeout(updateBadge, BADGE_DELAY_MS);
+  }
+
+  /** The badge number: how many tabs "Close duplicates" would close now. */
+  async function updateBadge() {
+    await ready;
+    let n = 0;
+    try {
+      for (const g of collectGroups(await api.tabs.query({}))) n += g.tabs.length - 1;
+    } catch {}
+    const text = settings.showBadge && n > 0 ? String(n) : "";
+    try {
+      await api.action.setBadgeText({ text });
+      if (text) {
+        await api.action.setBadgeBackgroundColor({ color: BADGE_COLOR });
+        if (api.action.setBadgeTextColor) await api.action.setBadgeTextColor({ color: "#ffffff" });
+      }
+    } catch {}
+  }
+
+  // ---------------------------------------------------------------------------
+  // Closing and Undo
+
+  /**
+   * Saves the tabs to the undo list first, then closes them one by one, so a
+   * tab that is already gone never stops the rest.
+   * @param {LiveTab[]} tabs
+   * @param {"manual" | "auto"} kind
+   * @returns {Promise<number>} how many tabs closed
+   */
+  async function closeTabs(tabs, kind) {
+    if (!tabs.length) return 0;
+    /** @type {SavedTab[]} */
+    const saved = tabs.map((t) => ({
+      url: t.pendingUrl || t.url || "",
+      title: t.title || "",
+      windowId: t.windowId,
+      index: t.index,
+      pinned: !!t.pinned,
+      incognito: !!t.incognito,
+      cookieStoreId: t.cookieStoreId,
+    }));
+    const previous = undo;
+    const now = Date.now();
+    const merge = kind === "auto" && previous !== null && previous.kind === "auto" && now - previous.time < AUTO_MERGE_MS;
+    const earlier = merge && previous ? previous.tabs : [];
+    undo = { kind, time: now, tabs: [...earlier, ...saved] };
+    await persistNow();
+
+    const results = await Promise.allSettled(tabs.map((t) => api.tabs.remove(t.id)));
+    const closed = saved.filter((_, i) => results[i].status === "fulfilled");
+    // A tab that could not be closed (already gone) must not come back on Undo.
+    if (closed.length !== saved.length) {
+      undo = closed.length || merge ? { kind, time: now, tabs: [...earlier, ...closed] } : previous;
+      persistNow();
+    }
+    scheduleBadge();
+    return closed.length;
+  }
+
+  /**
+   * "Close duplicates": in each group keep the most recently used tab.
+   * keepPinned: in a group with a pinned tab, close only the non-pinned ones.
+   * @param {"default" | "keepPinned"} mode
+   */
+  async function closeDuplicates(mode) {
+    /** @type {LiveTab[]} */
+    const victims = [];
+    for (const g of await findGroups()) {
+      if (mode === "keepPinned" && g.tabs.some((t) => t.pinned)) {
+        victims.push(...g.tabs.filter((t) => !t.pinned));
+      } else {
+        victims.push(...g.tabs.slice(1));
+      }
+    }
+    return closeTabs(victims, "manual");
+  }
+
+  /**
+   * Closes the copies of one page and keeps its most recently used tab.
+   * @param {string} key
+   */
+  async function closeGroup(key) {
+    const g = (await findGroups()).find((x) => x.key === key);
+    return g ? closeTabs(g.tabs.slice(1), "manual") : 0;
+  }
+
+  /**
+   * Reopens the tabs of the last close action in their windows and places,
+   * pinned again. A window that is gone gets a new window.
+   * @returns {Promise<number>} how many tabs came back
+   */
+  async function restoreUndo() {
+    const entry = undo;
+    if (!entry || !entry.tabs.length) return 0;
+    undo = null;
+    await persistNow();
+
+    const until = Date.now() + UNDO_GRACE_MS;
+    // Mark the pages first: their tabs' events may arrive before tabs.create returns.
+    for (const s of entry.tabs) restoredKeys.set(groupKey(s), until);
+
+    /** @type {Set<number>} */
+    let openWindows = new Set();
+    try {
+      openWindows = new Set((await api.windows.getAll()).map((w) => w.id ?? -1));
+    } catch {}
+    /** @type {Map<number, number>} closed window → its replacement */
+    const replacement = new Map();
+    // In each window, lowest place first, so every tab lands where it was.
+    const order = [...entry.tabs].sort((a, b) => a.windowId - b.windowId || a.index - b.index);
+    let restored = 0;
+    for (const s of order) {
+      try {
+        /** @type {number | undefined} */
+        let tabId;
+        const windowId = openWindows.has(s.windowId) ? s.windowId : replacement.get(s.windowId);
+        if (windowId === undefined) {
+          const w = await api.windows.create({ url: s.url, incognito: s.incognito, focused: false });
+          if (w && w.id !== undefined) replacement.set(s.windowId, w.id);
+          tabId = w && w.tabs && w.tabs[0] ? w.tabs[0].id : undefined;
+          if (tabId !== undefined && s.pinned) await api.tabs.update(tabId, { pinned: true });
+        } else {
+          tabId = (await createTab(s, windowId)).id;
+        }
+        if (tabId !== undefined) restoredTabs.set(tabId, until);
+        restored++;
+      } catch {}
+    }
+    scheduleBadge();
+    return restored;
+  }
+
+  /**
+   * @param {SavedTab} s
+   * @param {number} windowId
+   * @returns {Promise<chrome.tabs.Tab>}
+   */
+  async function createTab(s, windowId) {
+    /** @type {chrome.tabs.CreateProperties} */
+    const props = { windowId, index: s.index, url: s.url, pinned: s.pinned, active: false };
+    const container = s.cookieStoreId;
+    if (container && container !== "firefox-default" && container !== "firefox-private") {
+      // Firefox may refuse a container without the cookies permission; then
+      // the page still comes back, in the default container.
+      try {
+        return await api.tabs.create({ ...props, cookieStoreId: container });
+      } catch {}
+    }
+    return api.tabs.create(props);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Auto-close
+
+  /**
+   * The tab's address changed: check it once it has settled (load complete,
+   * or SETTLE_MS after the last change, whichever comes first).
+   * @param {number} tabId
+   */
+  function watchTab(tabId) {
+    clearTimeout(settleTimers.get(tabId));
+    settleTimers.set(tabId, setTimeout(() => settle(tabId), SETTLE_MS));
+  }
+
+  /** @param {number} tabId */
+  function settle(tabId) {
+    clearTimeout(settleTimers.get(tabId));
+    settleTimers.delete(tabId);
+    autoChain = autoChain.then(() => autoCloseFor(tabId)).catch(() => {});
+  }
+
+  /**
+   * @param {number} tabId
+   * @param {string} key
+   * @param {number} now
+   */
+  function isRestored(tabId, key, now) {
+    return (restoredTabs.get(tabId) ?? 0) > now || (restoredKeys.get(key) ?? 0) > now;
+  }
+
+  /**
+   * A tab's address has settled. If it just became a page that is already
+   * open, close the OLD copies and keep this one — never a pinned tab, a tab
+   * playing sound, or the tab on screen in another window.
+   * @param {number} tabId
+   */
+  async function autoCloseFor(tabId) {
+    /** @type {chrome.tabs.Tab} */
+    let tab;
+    try {
+      tab = await api.tabs.get(tabId);
+    } catch {
+      return; // closed meanwhile
+    }
+    if (!countable(tab)) {
+      settledKeys.delete(tabId);
+      persistSoon();
+      return;
+    }
+    const key = keyOf(tab);
+    const before = settledKeys.get(tabId);
+    settledKeys.set(tabId, key);
+    persistSoon();
+    // Still the same page (an anchor, a reload, a redirect back): nothing new.
+    if (before === key) return;
+    if (!settings.autoClose) return;
+    const now = Date.now();
+    if (isRestored(tabId, key, now)) return;
+
+    const all = await api.tabs.query({});
+    const victims = all.filter(countable).filter(
+      (t) =>
+        t.id !== tabId &&
+        keyOf(t) === key &&
+        !t.pinned &&
+        !t.audible &&
+        !(t.active && t.windowId !== tab.windowId) &&
+        !isRestored(t.id, key, now),
+    );
+    if (!victims.length) return;
+    // If the old copy is the tab on screen in this window, show the new one
+    // first, so the window does not jump to some unrelated tab.
+    if (!tab.active && victims.some((t) => t.active && t.windowId === tab.windowId)) {
+      try {
+        await api.tabs.update(tabId, { active: true });
+      } catch {}
+    }
+    await closeTabs(victims, "auto");
+  }
+
+  // ---------------------------------------------------------------------------
+  // Messages from the popup and the settings page
+
+  /**
+   * @param {chrome.tabs.Tab} t
+   */
+  function hostOf(t) {
+    try {
+      const u = new URL(t.pendingUrl || t.url || "");
+      if (u.protocol === "file:") return "file";
+      return u.hostname.replace(/^www\./, "");
+    } catch {
+      return "";
+    }
+  }
+
+  /**
+   * Only icons the browser already holds as data: addresses are passed on:
+   * loading a site's icon from the web would be a network request.
+   * @param {string | undefined} url
+   */
+  function localIcon(url) {
+    return url && url.startsWith("data:image/") ? url : "";
+  }
+
+  async function getStatus() {
+    const groups = await findGroups();
+    let count = 0;
+    for (const g of groups) count += g.tabs.length - 1;
+    return {
+      count,
+      autoClose: settings.autoClose,
+      undoCount: undo ? undo.tabs.length : 0,
+      groups: groups.map((g) => {
+        const top = g.tabs[0];
+        return {
+          key: g.key,
+          title: top.title || top.pendingUrl || top.url || "",
+          favIconUrl: localIcon(top.favIconUrl),
+          host: hostOf(top),
+          tabs: g.tabs.map((t) => ({ id: t.id, title: t.title || "", windowId: t.windowId, pinned: !!t.pinned })),
+        };
+      }),
+    };
+  }
+
+  /** @param {number} id */
+  async function focusTab(id) {
+    const t = await api.tabs.update(id, { active: true });
+    if (t && t.windowId !== undefined) await api.windows.update(t.windowId, { focused: true });
+    return true;
+  }
+
+  /** @param {any} msg */
+  async function handle(msg) {
+    await ready;
+    switch (msg && msg.type) {
+      case "getStatus":
+        return getStatus();
+      case "closeDuplicates":
+        return { closed: await closeDuplicates(msg.mode === "keepPinned" ? "keepPinned" : "default") };
+      case "closeGroup":
+        return { closed: await closeGroup(String(msg.key)) };
+      case "focusTab":
+        return { ok: await focusTab(Number(msg.id)) };
+      case "undo":
+        return { restored: await restoreUndo() };
+      case "getUndo":
+        return { count: undo ? undo.tabs.length : 0, time: undo ? undo.time : 0 };
+      default:
+        return { error: "unknown message" };
+    }
+  }
+
+  api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (sender.id !== api.runtime.id) return false;
+    handle(msg).then(sendResponse, (e) => sendResponse({ error: String(e) }));
+    return true; // the answer comes later
+  });
+
+  // ---------------------------------------------------------------------------
+  // Browser events
+
+  api.tabs.onActivated.addListener(async ({ tabId }) => {
+    await ready;
+    touch(tabId);
+  });
+
+  api.windows.onFocusChanged.addListener(async (windowId) => {
+    if (windowId === api.windows.WINDOW_ID_NONE) return;
+    await ready;
+    try {
+      const [t] = await api.tabs.query({ active: true, windowId });
+      if (t && t.id !== undefined) touch(t.id);
     } catch {}
   });
-}
 
-api.runtime.onInstalled.addListener(bootstrap);
-api.runtime.onStartup.addListener(bootstrap);
+  api.tabs.onCreated.addListener(async (tab) => {
+    await ready;
+    if (tab.id === undefined) return;
+    touch(tab.id);
+    if (countable(tab)) watchTab(tab.id);
+    scheduleBadge();
+  });
 
-bootstrap();
+  api.tabs.onUpdated.addListener(async (tabId, info) => {
+    if (!info.url && !info.status) return;
+    await ready;
+    if (info.url) watchTab(tabId);
+    if (info.status === "complete" && settleTimers.has(tabId)) settle(tabId);
+    scheduleBadge();
+  });
+
+  api.tabs.onRemoved.addListener(async (tabId) => {
+    await ready;
+    lastUsed.delete(tabId);
+    settledKeys.delete(tabId);
+    clearTimeout(settleTimers.get(tabId));
+    settleTimers.delete(tabId);
+    restoredTabs.delete(tabId);
+    persistSoon();
+    scheduleBadge();
+  });
+
+  // Chrome swaps in a pre-loaded tab under a new id; carry its history over.
+  api.tabs.onReplaced.addListener(async (addedTabId, removedTabId) => {
+    await ready;
+    const used = lastUsed.get(removedTabId);
+    if (used !== undefined) lastUsed.set(addedTabId, used);
+    const key = settledKeys.get(removedTabId);
+    if (key !== undefined) settledKeys.set(addedTabId, key);
+    lastUsed.delete(removedTabId);
+    settledKeys.delete(removedTabId);
+    watchTab(addedTabId);
+    persistSoon();
+    scheduleBadge();
+  });
+
+  api.commands.onCommand.addListener(async (command) => {
+    if (command !== COMMAND) return;
+    await ready;
+    await closeDuplicates("default");
+  });
+
+  api.storage.onChanged.addListener(async (changes, area) => {
+    if (area !== "sync") return;
+    await ready;
+    /** @type {Record<string, any>} */
+    const next = { ...settings };
+    for (const name of Object.keys(DEFAULTS)) if (changes[name]) next[name] = changes[name].newValue;
+    settings = readSettings(next);
+    if (changes.showBadge) scheduleBadge();
+  });
+
+  // Install and update (also from 1.1.0): add any missing setting with its
+  // default, and leave everything else alone.
+  api.runtime.onInstalled.addListener(async () => {
+    try {
+      const have = await api.storage.sync.get(Object.keys(DEFAULTS));
+      /** @type {Record<string, any>} */
+      const missing = {};
+      for (const [name, value] of Object.entries(DEFAULTS)) if (!(name in have)) missing[name] = value;
+      if (Object.keys(missing).length) await api.storage.sync.set(missing);
+    } catch {}
+    scheduleBadge();
+  });
+
+  api.runtime.onStartup.addListener(scheduleBadge);
+})();
