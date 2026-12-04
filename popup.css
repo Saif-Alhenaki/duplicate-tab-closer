@@ -1,0 +1,278 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --fg: #202124;
+  --muted: #5f6368;
+  --line: #e8eaed;
+  --primary: #1a73e8;
+  --primary-hover: #1557b0;
+  --secondary: #f1f3f4;
+  --secondary-hover: #e3e6e8;
+  --accent: #d93025;
+  --ok: #188038;
+  --ring: #1a73e8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #202124;
+    --fg: #e8eaed;
+    --muted: #9aa0a6;
+    --line: #3c4043;
+    --secondary: #303134;
+    --secondary-hover: #3c4043;
+    --accent: #f28b82;
+    --ok: #81c995;
+    --ring: #8ab4f8;
+  }
+  /* dark site icons would vanish on a dark background */
+  .icon:has(> .fav) { background: #e8eaed; border-radius: 50%; }
+}
+
+[hidden] { display: none !important; }
+
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); }
+body {
+  box-sizing: border-box;
+  width: 340px;
+  padding-block: 10px;
+  padding-inline: 14px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, sans-serif;
+  font-size: 13px;
+  text-align: start;
+}
+
+button {
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+button:disabled { opacity: 0.45; cursor: default; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* Header */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-end: 8px;
+}
+.head-text { min-width: 0; }
+.name { font-size: 13px; font-weight: 600; line-height: 28px; }
+.count { font-size: 28px; font-weight: 700; color: var(--accent); line-height: 1; }
+.count.zero { color: var(--muted); }
+.sub { color: var(--muted); font-size: 11px; margin-block-start: 3px; }
+.icon-btn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin-inline-end: -4px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+.icon-btn:hover { background: var(--secondary); color: var(--fg); }
+
+/* Groups list */
+.heading {
+  margin: 0;
+  margin-block-end: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 300px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 2px;
+  padding-inline-end: 4px;
+}
+.row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 5px;
+  padding-inline: 6px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 13px;
+}
+.row-main:hover { background: var(--secondary); }
+.row-main:focus-visible, .row-close:focus-visible { outline-offset: -2px; }
+
+.icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+}
+.fav { width: 16px; height: 16px; display: block; }
+.letter {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  color: #ffffff;
+  user-select: none;
+}
+.c0 { background: #4a6fb0; }
+.c1 { background: #2f7f6c; }
+.c2 { background: #7a5ca8; }
+.c3 { background: #b0597a; }
+.c4 { background: #a8643a; }
+.c5 { background: #857520; }
+.c6 { background: #3a7a9a; }
+.c7 { background: #68707c; }
+
+.texts { flex: 1; min-width: 0; }
+.page-title, .page-host {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* An Arabic title in the English popup (or the reverse) keeps its own reading
+   order but lines up with the other rows. (Chrome resolves match-parent
+   against the child's own direction, so the side is set per page direction.) */
+:root[dir="ltr"] .page-title, :root[dir="ltr"] .page-host { text-align: left; }
+:root[dir="rtl"] .page-title, :root[dir="rtl"] .page-host { text-align: right; }
+.page-title { font-size: 13px; line-height: 1.35; }
+.page-host { font-size: 11px; line-height: 1.35; color: var(--muted); }
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.meta .page-host { min-width: 0; }
+.badge {
+  flex: none;
+  padding-block: 0;
+  padding-inline: 5px;
+  border-radius: 8px;
+  background: var(--secondary);
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+  font-weight: 600;
+  unicode-bidi: isolate;
+}
+.row-main:hover .badge { background: var(--secondary-hover); }
+
+.row-close {
+  flex: none;
+  padding-block: 6px;
+  padding-inline: 8px;
+  border: none;
+  border-radius: 6px;
+  background: var(--secondary);
+  color: var(--fg);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.row-close:not(:disabled):hover { background: var(--secondary-hover); }
+
+/* Empty and error states */
+.empty {
+  padding-block: 14px 12px;
+  text-align: center;
+  color: var(--muted);
+}
+.empty svg { display: block; margin-inline: auto; color: var(--ok); }
+.empty p { margin: 0; }
+.empty-title { margin-block-start: 8px; font-size: 13px; font-weight: 600; color: var(--fg); }
+.empty-text { margin-block-start: 3px; font-size: 11.5px; }
+.error {
+  margin-block: 8px;
+  padding-block: 10px;
+  padding-inline: 12px;
+  border-radius: 6px;
+  background: var(--secondary);
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* Undo bar */
+.undo { margin-block: 6px 0; }
+.undo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 2px;
+  padding-inline: 12px 4px;
+  border-radius: 6px;
+  background: var(--secondary);
+  font-size: 12px;
+}
+.undo-text { min-width: 0; padding-block: 4px; }
+.undo-btn {
+  flex: none;
+  padding-block: 5px;
+  padding-inline: 10px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ring);
+  font-size: 12px;
+  font-weight: 600;
+}
+.undo-btn:not(:disabled):hover { background: var(--secondary-hover); }
+
+/* Bottom buttons (as in 1.1.0) */
+.actions { margin-block-start: 8px; }
+.btn {
+  display: block;
+  width: 100%;
+  padding-block: 9px;
+  padding-inline: 10px;
+  margin-block-end: 6px;
+  border: none;
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+.primary { background: var(--primary); color: white; }
+.primary:not(:disabled):hover { background: var(--primary-hover); }
+.secondary { background: var(--secondary); color: var(--fg); }
+.secondary:not(:disabled):hover { background: var(--secondary-hover); }
+.btn-title { display: block; font-weight: 600; }
+.btn-desc { display: block; font-size: 10.5px; opacity: 0.85; margin-block-start: 2px; }
+
+.footer { margin-block-start: 2px; font-size: 10.5px; line-height: 1.4; }
+.link {
+  padding-block: 2px;
+  padding-inline: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 10.5px;
+  text-decoration: underline;
+}
+.link:hover { color: var(--fg); }

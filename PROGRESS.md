@@ -20,8 +20,8 @@ updated: 2026-12-05 02:10
 - [x] 1.4 URL cases + check script — sonnet:high · 274 cases, 0.08 s
 - [x] 1.5 background.js rewrite — opus · tsc clean
 - [x] 1.6 i18n core — opus · 58 keys, Arabic six plural forms
-- [~] 1.7 Popup redesign + test page + screenshots — sonnet:high (background)
-- [ ] 1.8 Settings page — sonnet:high
+- [x] 1.7 Popup redesign + preview harness — sonnet:high · lead checked 19 shots, count moved to site line
+- [~] 1.8 Settings page — sonnet:high (background)
 - [~] 1.9 Fresh-head review — opus:xhigh (background, read-only)
 - [~] 1.10 Manifest 2.0.0, check + lint clean — opus · manifest written early for the pages
 - [x] 1.11 Docs: README, PRIVACY, CHANGELOG, STORE — sonnet:medium · Arabic checked, Firefox texts made full
@@ -35,12 +35,14 @@ updated: 2026-12-05 02:10
 ## Parked
 
 ## Map
+- dev/shoot.mjs + dev/fake-api.js + dev/scenarios/ — preview screenshots with a fake extension API (npm run shots popup)
 - PLAN.md — the plan · CLAUDE.md — rules for every session and helper
 
 ## Decisions
 - Scripts load as plain scripts, not ES modules: Firefox 115 safe; Chrome service worker uses importScripts("matcher.js"), Firefox background lists matcher.js then background.js
 - Guide: no (plan says so)
 - Arabic wording follows Chrome's Arabic UI: علامة تبويب for tab, verbal nouns on buttons (إغلاق، تغيير، تراجع), Western digits like the badge
+- Added: popup copy count moved onto the site line so titles get the full width
 - Dev only: playwright-core added for preview screenshots, driving the installed Chrome (channel chrome), never shipped
 - Matcher, stricter than 1.1.0: pk_, ga_ and fb_ prefixes became exact name lists (pk_id can be a real id); share_token is no longer dropped (it can be an access token); bare flags like ?print are kept; + vs %20 and / vs %2F stay different
 - Added: more hash-routed hosts (diagrams.net, Telegram Web, Outlook, iCloud, Zoho, Excalidraw…) and a Wikipedia mobile rule — Telegram #chat ids and draw.io #G file ids would otherwise wrongly match

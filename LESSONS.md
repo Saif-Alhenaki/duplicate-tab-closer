@@ -20,3 +20,10 @@ What this project taught. The boss moves the ones that help other projects into 
 - When: manifest with background service_worker plus scripts, strict_min_version 115 and data_collection_permissions
 - Do: accept these three warnings (Firefox ignores service_worker; older Firefox ignores data_collection_permissions); errors must still be zero
 - Status: proven · From: duplicate-tab-closer, Phase 1, 2026-12-05
+
+### Mixed-direction titles in a list: set the text side per page direction, not with match-parent
+- Find: Arabic title right aligned in English list, dir=auto, text-align match-parent, RTL text in LTR popup, bidi alignment
+- When: Chrome 158, a list item title with dir="auto" inside a page whose own dir is ltr or rtl
+- Problem: text-align: match-parent still put an Arabic title on the right in the English popup (Chrome resolved it against the child's own direction)
+- Do: keep dir="auto" for reading order, and align with :root[dir="ltr"] .title { text-align: left } and :root[dir="rtl"] .title { text-align: right }
+- Status: proven · From: duplicate-tab-closer, Phase 1, 2026-12-05
