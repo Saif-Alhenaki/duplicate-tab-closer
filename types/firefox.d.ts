@@ -5,6 +5,8 @@ declare namespace chrome.tabs {
   interface Tab {
     /** Firefox only: the container (contextual identity) the tab belongs to. */
     cookieStoreId?: string;
+    /** Firefox only: hidden by a tab-group extension. */
+    hidden?: boolean;
   }
 }
 

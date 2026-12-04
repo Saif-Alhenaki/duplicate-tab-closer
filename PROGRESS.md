@@ -14,11 +14,11 @@ updated: 2026-12-05 02:10
 - github: https://github.com/Saif-Alhenaki/duplicate-tab-closer
 
 ## Steps
-- [>] 1.1 Add E folder to GitHub Desktop — needs the computer-use grant; done with 1.14
+- [x] 1.1 Add E folder to GitHub Desktop — listed there, marker made
 - [x] 1.2 Dev tooling — sonnet:medium · TS 7.0.2, web-ext 10.9, stage list ok
-- [~] 1.3 matcher.js — opus
-- [~] 1.4 URL cases + check script — sonnet:high (background)
-- [ ] 1.5 background.js rewrite — opus
+- [x] 1.3 matcher.js — opus · all 274 cases pass
+- [x] 1.4 URL cases + check script — sonnet:high · 274 cases, 0.08 s
+- [~] 1.5 background.js rewrite — opus
 - [ ] 1.6 i18n core: i18n.js + en/ar messages — opus
 - [ ] 1.7 Popup redesign + test page + screenshots — sonnet:high
 - [ ] 1.8 Settings page — sonnet:high
@@ -40,6 +40,9 @@ updated: 2026-12-05 02:10
 ## Decisions
 - Scripts load as plain scripts, not ES modules: Firefox 115 safe; Chrome service worker uses importScripts("matcher.js"), Firefox background lists matcher.js then background.js
 - Guide: no (plan says so)
+- Matcher, stricter than 1.1.0: pk_, ga_ and fb_ prefixes became exact name lists (pk_id can be a real id); share_token is no longer dropped (it can be an access token); bare flags like ?print are kept; + vs %20 and / vs %2F stay different
+- Added: more hash-routed hosts (diagrams.net, Telegram Web, Outlook, iCloud, Zoho, Excalidraw…) and a Wikipedia mobile rule — Telegram #chat ids and draw.io #G file ids would otherwise wrongly match
+- Added: Firefox tabs hidden by tab-group extensions are never counted or closed
 
 ## Later
 
