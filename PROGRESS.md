@@ -26,7 +26,7 @@ updated: 2026-12-05 04:30
 - [x] 1.10 Manifest 2.0.0, check + lint clean — opus · tsc clean, 304/304 cases, lint 0 errors + the 3 expected warnings
 - [x] 1.11 Docs: README, PRIVACY, CHANGELOG, STORE — sonnet:medium · Arabic checked, Firefox texts made full
 - [ ] 1.12 Pack store zips — opus (one command)
-- [~] 1.13 Store + README screenshots — sonnet:medium (background)
+- [x] 1.13 Store + README screenshots — sonnet:medium · 4 store shots 1280x800 in assets/store, README picture light/dark/Arabic; lead fixed the zoomed help click
 - [ ] 1.14 Remove old Desktop copy — opus
 
 ## Done

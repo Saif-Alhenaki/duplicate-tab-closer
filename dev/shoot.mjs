@@ -6,10 +6,11 @@
 //   { name, page, colorScheme, width, height, fake, action }
 // page is a path inside the project (e.g. "popup.html"); fake becomes globalThis.__FAKE__
 // (see dev/fake-api.js). action is optional: async (page) => {} run after the page is ready and before the
-// screenshot (e.g. click a button to open a note). Uses the installed Chrome through playwright-core; downloads nothing.
+// screenshot (e.g. click a button to open a note). Optional too: scale (device scale factor, default 2) and
+// copyTo (a project-relative path the finished PNG is copied to). Uses the installed Chrome through playwright-core; downloads nothing.
 
 import { createServer } from "node:http";
-import { readFile, mkdir } from "node:fs/promises";
+import { readFile, mkdir, copyFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join, extname, resolve, sep } from "node:path";
 import { chromium } from "playwright-core";
@@ -73,7 +74,7 @@ async function shoot(browser, origin, sc) {
   const height = sc.height ?? 800;
   const context = await browser.newContext({
     viewport: { width, height },
-    deviceScaleFactor: 2,
+    deviceScaleFactor: sc.scale ?? 2,
     colorScheme: sc.colorScheme ?? "light",
   });
   try {
@@ -107,6 +108,13 @@ async function shoot(browser, origin, sc) {
     const out = join(screensDir, sc.name + ".png");
     await page.screenshot({ path: out, clip, fullPage: true });
     if (problems.length) throw new Error(sc.name + ": " + problems.join("; "));
+    if (sc.copyTo) {
+      // optional: a final place inside the project (e.g. "assets/store/popup-en.png")
+      const dest = resolve(root, sc.copyTo);
+      if (!dest.startsWith(root + sep)) throw new Error(sc.name + ": copyTo must stay inside the project");
+      await mkdir(dirname(dest), { recursive: true });
+      await copyFile(out, dest);
+    }
     console.log(out);
   } finally {
     await context.close();

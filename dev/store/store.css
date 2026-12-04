@@ -1,0 +1,32 @@
+/* Shared look of the store and README pictures (dev tooling, never shipped). System fonts only. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  overflow: hidden;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, sans-serif;
+  color: #1f2a37;
+  background: linear-gradient(135deg, #eef3fb 0%, #f6f1fa 55%, #fbf3ee 100%);
+}
+body.store { width: 1280px; height: 800px; display: flex; align-items: center; gap: 72px; padding-inline: 96px; }
+.copy { flex: 1; min-width: 0; }
+.copy h1 { margin: 0 0 20px; font-size: 54px; line-height: 1.2; font-weight: 750; letter-spacing: -0.01em; }
+.copy p { margin: 0; font-size: 24px; line-height: 1.45; color: #526173; }
+.frame {
+  flex: none;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(20, 30, 60, 0.08), 0 28px 60px rgba(20, 30, 60, 0.22);
+}
+.frame iframe { display: block; border: 0; background: transparent; }
+.zoomed { zoom: 1.4; }
+
+/* README picture */
+body.readme { width: 1240px; height: 620px; display: flex; justify-content: center; align-items: center; gap: 60px; background: #eef0f3; }
+.col { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.col .frame { box-shadow: 0 1px 4px rgba(20, 30, 60, 0.1), 0 14px 34px rgba(20, 30, 60, 0.18); }
+.label { font-size: 15px; color: #5b6676; letter-spacing: 0.02em; }
+/* Settings shots: the page reads larger, the headline a little smaller. */
+.settings .frame { zoom: 1.22; }
+.settings .copy h1 { font-size: 44px; }
+.settings .copy p { font-size: 21px; }

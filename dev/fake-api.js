@@ -11,11 +11,23 @@
  *                and assign the same object to globalThis.browser
  *   fail         "throw": sendMessage rejects; "error": it answers { error }
  *
+ *   named        { name: config }: a frame loaded with ?fake=name uses that config instead
+ *                (for pages that show several frames with different languages and themes)
+ *   dark         true: unwrap the prefers-color-scheme: dark rules so this page renders dark
+ *                whatever the browser prefers (used by frames inside the store pictures)
+ *
  * It records for tests: globalThis.__SENT__ (every runtime message) and
  * globalThis.__CALLS__ (other calls: { call, args }).
  */
 (() => {
-  const cfg = globalThis.__FAKE__ || {};
+  const base = globalThis.__FAKE__ || {};
+  // an init script may run before the frame has its final address, so also ask the <iframe> element
+  let search = location.search;
+  try {
+    if (!search && globalThis.frameElement) search = new URL(globalThis.frameElement.src).search;
+  } catch {}
+  const wanted = new URLSearchParams(search).get("fake");
+  const cfg = wanted && base.named && base.named[wanted] ? base.named[wanted] : base;
   const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
   const DEFAULT_SHORTCUT = "Alt+Shift+D";
 
@@ -151,6 +163,28 @@
       },
     },
   };
+
+  if (cfg.dark) {
+    const forceDark = () => {
+      document.documentElement.style.colorScheme = "dark";
+      for (const sheet of Array.from(document.styleSheets)) {
+        const rules = sheet.cssRules;
+        for (let i = rules.length - 1; i >= 0; i--) {
+          const r = rules[i];
+          if (!(r instanceof CSSMediaRule) || !/prefers-color-scheme:\s*dark/.test(r.conditionText)) continue;
+          const inner = Array.from(r.cssRules).map((x) => x.cssText);
+          sheet.deleteRule(i);
+          inner.reverse().forEach((t) => sheet.insertRule(t, i));
+        }
+      }
+    };
+    // the page may not exist yet when this runs, so retry for a few seconds (the rewrite is safe to repeat)
+    let tries = 0;
+    const timer = setInterval(() => {
+      if (document.documentElement) forceDark();
+      if (++tries > 100) clearInterval(timer);
+    }, 50);
+  }
 
   globalThis.chrome = fake;
   if (cfg.firefox) globalThis.browser = fake;
