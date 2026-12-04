@@ -1,0 +1,260 @@
+:root {
+  color-scheme: light dark;
+  --page: #f1f3f4;
+  --bg: #ffffff;
+  --fg: #202124;
+  --muted: #5f6368;
+  --line: #e8eaed;
+  --primary: #1a73e8;
+  --primary-hover: #1557b0;
+  --secondary: #f1f3f4;
+  --secondary-hover: #e3e6e8;
+  --accent: #d93025;
+  --ok: #188038;
+  --ring: #1a73e8;
+  --link: #1a73e8;
+  --switch-off: #80868b;
+  --tip-bg: #202124;
+  --tip-fg: #f1f3f4;
+  --tip-line: #202124;
+  --shadow: 0 1px 2px rgba(60, 64, 67, 0.2), 0 1px 3px 1px rgba(60, 64, 67, 0.1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #171819;
+    --bg: #202124;
+    --fg: #e8eaed;
+    --muted: #9aa0a6;
+    --line: #3c4043;
+    --secondary: #303134;
+    --secondary-hover: #3c4043;
+    --accent: #f28b82;
+    --ok: #81c995;
+    --ring: #8ab4f8;
+    --link: #8ab4f8;
+    --switch-off: #9aa0a6;
+    --tip-bg: #3c4043;
+    --tip-fg: #e8eaed;
+    --tip-line: #5f6368;
+    --shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  }
+}
+
+[hidden] { display: none !important; }
+
+html, body { margin: 0; padding: 0; background: var(--page); color: var(--fg); }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: start;
+}
+
+button, select, input { font-family: inherit; color: inherit; }
+button { cursor: pointer; text-align: start; }
+button:disabled { opacity: 0.45; cursor: default; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.page {
+  box-sizing: border-box;
+  max-width: 560px;
+  margin-inline: auto;
+  padding-block: 32px 28px;
+  padding-inline: 16px;
+}
+
+/* Header */
+.header { display: flex; align-items: center; gap: 14px; }
+.logo { flex: none; display: block; width: 48px; height: 48px; }
+.head-text { min-width: 0; }
+.name { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.title { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; }
+.intro { margin-block: 14px 18px; margin-inline: 0; color: var(--muted); }
+
+/* The card and its rows */
+.card {
+  display: block;
+  background: var(--bg);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+@media (prefers-color-scheme: dark) {
+  .card { border: 1px solid var(--line); }
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding-block: 16px;
+  padding-inline: 20px;
+}
+.row + .row { border-block-start: 1px solid var(--line); }
+.row-label { flex: 1 1 140px; min-width: 0; }
+.label { font-weight: 500; }
+label.label { cursor: pointer; }
+.row-control {
+  flex: 0 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.row-extra { flex: 1 1 100%; }
+
+/* "Saved" tick */
+.saved {
+  color: var(--ok);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Switch: a real checkbox, drawn as a toggle */
+.switch {
+  position: relative;
+  flex: none;
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border-radius: 11px;
+  background: var(--switch-off);
+  cursor: pointer;
+}
+.switch::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.switch:checked { background: var(--primary); }
+.switch:checked::before { inset-inline-start: 21px; }
+@media (prefers-color-scheme: dark) {
+  .switch:checked { background: #8ab4f8; }
+}
+/* Animate only after the first draw (options.js adds .animated), so a switch that starts on does not slide */
+@media (prefers-reduced-motion: no-preference) {
+  body.animated .switch { transition: background-color 0.15s; }
+  body.animated .switch::before { transition: inset-inline-start 0.15s; }
+}
+@media (forced-colors: active) {
+  .switch { border: 2px solid ButtonText; background: Canvas; }
+  .switch::before { background: ButtonText; box-shadow: none; }
+  .switch:checked { background: Highlight; }
+}
+
+/* Select and buttons */
+.select, .btn, .shortcut-box {
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--secondary);
+  color: var(--fg);
+  font-size: 13px;
+}
+.select { min-width: 120px; padding-block: 6px; padding-inline: 8px; cursor: pointer; }
+.btn { flex: none; padding-block: 6px; padding-inline: 12px; white-space: nowrap; }
+.btn:not(:disabled):hover, .select:hover { background: var(--secondary-hover); }
+
+.link {
+  padding-block: 2px;
+  padding-inline: 0;
+  border: none;
+  background: none;
+  color: var(--link);
+  font-size: 12.5px;
+  text-decoration: underline;
+}
+.link:hover { color: var(--fg); }
+
+/* Shortcut */
+.keys { display: inline-flex; align-items: center; gap: 4px; unicode-bidi: isolate; }
+.keys .plus { color: var(--muted); font-size: 12px; }
+.keys .none { color: var(--muted); }
+kbd {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 26px;
+  padding-block: 2px;
+  padding-inline: 7px;
+  border: 1px solid var(--line);
+  border-block-end-width: 2px;
+  border-radius: 5px;
+  background: var(--secondary);
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+.editor-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.shortcut-box { flex: 1 1 180px; min-width: 0; padding-block: 7px; padding-inline: 10px; cursor: pointer; }
+.shortcut-box::placeholder { color: var(--muted); opacity: 1; }
+.shortcut-box:focus-visible { border-color: var(--ring); outline-offset: 0; }
+.field-error { margin-block: 8px 0; margin-inline: 0; color: var(--accent); font-size: 12.5px; line-height: 1.45; }
+.row-extra .link { display: block; margin-block-start: 8px; }
+
+/* The "?" button and its note */
+.help {
+  flex: none;
+  margin-inline-start: 8px;
+  vertical-align: middle;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--secondary);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+.help:hover, .help[aria-expanded="true"] { background: var(--secondary-hover); color: var(--fg); }
+.tip {
+  /* left and top are set by options.js (it clamps the note inside the window) */
+  position: fixed;
+  z-index: 10;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 16px));
+  padding-block: 9px;
+  padding-inline: 12px;
+  border: 1px solid var(--tip-line);
+  border-radius: 8px;
+  background: var(--tip-bg);
+  color: var(--tip-fg);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: start;
+}
+
+/* Footer */
+.footer {
+  margin-block-start: 18px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.footer a { color: var(--link); }
+.footer a:hover { color: var(--fg); }
+.footer .dot { margin-inline: 6px; }

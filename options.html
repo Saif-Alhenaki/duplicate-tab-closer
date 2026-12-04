@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="settingsPageTitle"></title>
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <img class="logo" src="icons/icon48.png" width="48" height="48" alt="">
+      <div class="head-text">
+        <div class="name" data-i18n="extName"></div>
+        <h1 class="title" data-i18n="settingsHeading"></h1>
+      </div>
+    </header>
+    <p class="intro" data-i18n="settingsIntro"></p>
+
+    <main class="card">
+      <div class="row" id="rowAutoClose">
+        <div class="row-label">
+          <label class="label" for="autoClose" data-i18n="autoCloseLabel"></label>
+          <button type="button" class="help" aria-describedby="help-autoClose" aria-expanded="false" data-i18n-aria-label="helpButton">?</button>
+        </div>
+        <div class="row-control">
+          <span class="saved" data-saved="autoClose" aria-live="polite"></span>
+          <input type="checkbox" role="switch" class="switch" id="autoClose">
+        </div>
+        <div class="tip" id="help-autoClose" role="tooltip" data-i18n="autoCloseHelp" hidden></div>
+      </div>
+
+      <div class="row" id="rowShowBadge">
+        <div class="row-label">
+          <label class="label" for="showBadge" data-i18n="showBadgeLabel"></label>
+          <button type="button" class="help" aria-describedby="help-showBadge" aria-expanded="false" data-i18n-aria-label="helpButton">?</button>
+        </div>
+        <div class="row-control">
+          <span class="saved" data-saved="showBadge" aria-live="polite"></span>
+          <input type="checkbox" role="switch" class="switch" id="showBadge">
+        </div>
+        <div class="tip" id="help-showBadge" role="tooltip" data-i18n="showBadgeHelp" hidden></div>
+      </div>
+
+      <div class="row" id="rowShortcut">
+        <div class="row-label">
+          <span class="label" id="shortcutLabel" data-i18n="shortcutLabel"></span>
+          <button type="button" class="help" aria-describedby="help-shortcut" aria-expanded="false" data-i18n-aria-label="helpButton">?</button>
+        </div>
+        <div class="row-control">
+          <span class="saved" data-saved="shortcut" aria-live="polite"></span>
+          <span class="keys" id="shortcutKeys" dir="ltr" role="group" aria-labelledby="shortcutLabel"></span>
+          <button type="button" class="btn" id="shortcutChange" data-i18n="shortcutChange" hidden></button>
+        </div>
+        <div class="row-extra" id="shortcutEditor" hidden>
+          <div class="editor-line">
+            <input type="text" class="shortcut-box" id="shortcutBox" readonly autocomplete="off" spellcheck="false" data-i18n-aria-label="shortcutBoxLabel" data-i18n-placeholder="shortcutBoxPlaceholder">
+            <button type="button" class="btn" id="shortcutReset" data-i18n="shortcutReset"></button>
+          </div>
+          <p class="field-error" id="shortcutError" role="alert" hidden></p>
+          <button type="button" class="link" id="shortcutOpenFirefox" data-i18n="shortcutOpenFirefox" hidden></button>
+        </div>
+        <div class="tip" id="help-shortcut" role="tooltip" hidden></div>
+      </div>
+
+      <div class="row" id="rowLanguage">
+        <div class="row-label">
+          <label class="label" for="language" data-i18n="languageLabel"></label>
+          <button type="button" class="help" aria-describedby="help-language" aria-expanded="false" data-i18n-aria-label="helpButton">?</button>
+        </div>
+        <div class="row-control">
+          <span class="saved" data-saved="language" aria-live="polite"></span>
+          <select class="select" id="language">
+            <option value="auto" data-i18n="languageAuto"></option>
+            <option value="en" data-i18n="languageEnglish"></option>
+            <option value="ar" data-i18n="languageArabic"></option>
+          </select>
+        </div>
+        <div class="tip" id="help-language" role="tooltip" data-i18n="languageHelp" hidden></div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <span id="version"></span>
+      <span class="dot" aria-hidden="true">·</span>
+      <a href="https://github.com/Saif-Alhenaki/duplicate-tab-closer" target="_blank" rel="noopener noreferrer" data-i18n="sourceLink"></a>
+      <span class="dot" aria-hidden="true">·</span>
+      <a href="https://github.com/Saif-Alhenaki/duplicate-tab-closer/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer" data-i18n="privacyLink"></a>
+    </footer>
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

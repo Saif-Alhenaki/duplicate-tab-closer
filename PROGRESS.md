@@ -21,12 +21,12 @@ updated: 2026-12-05 02:10
 - [x] 1.5 background.js rewrite — opus · tsc clean
 - [x] 1.6 i18n core — opus · 58 keys, Arabic six plural forms
 - [x] 1.7 Popup redesign + preview harness — sonnet:high · lead checked 19 shots, count moved to site line
-- [~] 1.8 Settings page — sonnet:high (background)
+- [x] 1.8 Settings page — sonnet:high · lead checked shots, RTL and Firefox mode ok
 - [~] 1.9 Fresh-head review — opus:xhigh (background, read-only)
 - [~] 1.10 Manifest 2.0.0, check + lint clean — opus · manifest written early for the pages
 - [x] 1.11 Docs: README, PRIVACY, CHANGELOG, STORE — sonnet:medium · Arabic checked, Firefox texts made full
 - [ ] 1.12 Pack store zips — opus (one command)
-- [ ] 1.13 Store + README screenshots — sonnet:medium (can wait)
+- [~] 1.13 Store + README screenshots — sonnet:medium (background)
 - [ ] 1.14 Remove old Desktop copy — opus
 
 ## Done

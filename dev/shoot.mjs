@@ -3,9 +3,10 @@
 //   node dev/shoot.mjs popup        loads dev/scenarios/popup.mjs and writes dev/screens/<name>.png
 //
 // A scenario file exports an array (default export) of
-//   { name, page, colorScheme, width, height, fake }
+//   { name, page, colorScheme, width, height, fake, action }
 // page is a path inside the project (e.g. "popup.html"); fake becomes globalThis.__FAKE__
-// (see dev/fake-api.js). Uses the installed Chrome through playwright-core; downloads nothing.
+// (see dev/fake-api.js). action is optional: async (page) => {} run after the page is ready and before the
+// screenshot (e.g. click a button to open a note). Uses the installed Chrome through playwright-core; downloads nothing.
 
 import { createServer } from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
@@ -97,6 +98,7 @@ async function shoot(browser, origin, sc) {
     await page.goto(origin + "/" + sc.page);
     await page.waitForSelector('body[data-ready="1"]', { timeout: 3000 });
     await page.evaluate(() => document.fonts.ready);
+    if (sc.action) await sc.action(page);
     const clip = await page.evaluate(() => {
       const r = document.body.getBoundingClientRect();
       const mb = parseFloat(getComputedStyle(document.body).marginBottom) || 0;
