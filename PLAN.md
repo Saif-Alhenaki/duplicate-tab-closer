@@ -11,7 +11,8 @@ workers: [opus] = the main session (Opus 5.5, at whatever effort is set in Code)
 | Phase | Name | Mode | Run on | You get |
 |-------|------|------|--------|---------|
 | 1 | Version 2.0 | live (code only), then headless: pack zips | Opus · xhigh | Accurate matching, duplicates list, undo, auto-close, shortcut, Arabic, settings page with help notes, store zips + store texts |
-| Test | Phase 1 | quick | — | The extension loaded in Chrome and Firefox and every feature tried |
+| 2 | Real site icons | live (code only), then headless: pack zips | Opus · xhigh | Real site icons in the Chrome popup list instead of letter circles |
+| Test | Phases 1–2 | quick | — | The extension loaded in Chrome and Firefox and every feature tried |
 
 ## Vision
 The same small, private duplicate-tab tool, rebuilt as version 2.0: it never misses a real duplicate and never closes a different page. New: a list of duplicate groups in the popup, undo, optional auto-close, a keyboard shortcut, Arabic, and a simple settings page where every setting has a "?" note. Quality bar: feels like a polished store extension, zero network requests, no new permissions.
@@ -126,8 +127,23 @@ Done when:
 - The popup lists the groups; closing and Undo work; with auto-close on, opening an already-open page closes the old tab and keeps the new one.
 - Switching the language to Arabic turns the popup and settings right-to-left; the shortcut closes duplicates and can be changed; every "?" shows its note.
 
-## Test — Phase 1
-Run only when the user says so ("test phase 1").
+## Phase 2 — Real site icons
+Goal: show each site's real icon in the popup list in Chrome, with no new permission prompt and no network request.
+Mode: live — code only, no app (Node for the checks); then headless: pack the store zips
+Run on: Opus · xhigh
+Build:
+- [opus] Chrome: add the "favicon" permission to the root manifest.json. Chrome's docs say it shows no new warning when "tabs" is already there, so users get no new prompt. The popup builds each group's icon from Chrome's local icon store: runtime.getURL("/_favicon/") with pageUrl = the group's newest-used tab address and size = 32 (twice the shown size, for sharp icons). It is a local extension address, never a network request. Use it only where the favicon permission exists (Chromium); Firefox keeps today's rule (data: icons, else the letter circle). If an icon fails to load or comes back as Chrome's grey default globe, show the letter circle instead.
+- [opus] scripts/pack.mjs: build two different packages: the Chrome zip keeps "favicon"; the Firefox zip's manifest.json has "favicon" removed (Firefox doesn't know it). Lint the Firefox package with web-ext lint. The two zips are no longer the same file.
+- [sonnet:medium] PRIVACY.md and STORE.md: list "favicon" (Chrome only): shows site icons from the browser's own local icon store, nothing is downloaded. Keep LF line endings and change files with small edits.
+- [sonnet:medium] Redo the popup screenshots, store shots and assets/popup.png with real icons (the fake API returns _favicon-style icons from local test images). (can wait)
+- [opus] npm run check, npm run lint and npm run pack; list both zips' files and the Firefox manifest's permissions in PROGRESS.md.
+Done when:
+- In Chrome the popup list shows the real YouTube, Gmail and GitHub icons; a site with no icon shows its letter circle.
+- Installing the new Chrome zip over 1.1.0 shows no new permission prompt.
+- The Firefox zip has no "favicon" permission and Firefox lint shows no errors.
+
+## Test — Phases 1–2
+Run only when the user says so ("test phases 1-2").
 Size: quick
 Test:
 - Chrome: Playwright with Chromium and the unpacked extension loaded (--load-extension): open the "same" and "different" example pairs as real tabs, read the badge and getStatus, press Close duplicates and Undo, turn auto-close on and open an already-open page, press the shortcut. Screenshots of the popup and settings into dev/screens/test/.
@@ -135,7 +151,7 @@ Test:
 - Auto-close guards from the review: the tab on screen is never closed (in any window); a tab opened in the background closes the older copy only after it has loaded; reopening a closed window with several tabs closes nothing; Undo after an auto-close does not loop; azure-style root hashes (example.com/#a vs /#b) stay apart.
 - He loads both zips himself and clicks through for a minute before uploading.
 Done when:
-- every "Done when" item of Phase 1 passes
+- every "Done when" item of Phases 1–2 passes
 
 ## Later
 - Sites to never touch (a list of sites the extension ignores).
