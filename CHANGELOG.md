@@ -6,18 +6,18 @@
 
 - Undo for every close (button, shortcut or auto-close), for the rest of the browser session.
 - Popup list of duplicate groups, with jump to tab and **Close copies** per row.
-- Auto-close setting (off by default, also for people updating from 1.1.0).
+- Auto-close setting (off by default, also for people updating from 1.1.0). It never closes the tab on screen, pinned tabs, tabs playing sound or Firefox container tabs, and stays quiet while the browser restores tabs.
 - Keyboard shortcut **Close duplicates**, Alt+Shift+D by default.
 - Settings page: auto-close, count on the icon, shortcut and language.
 - Arabic, right to left, for the whole popup and settings page.
 - Site rules for YouTube, Google Search, Google Docs/Sheets/Slides/Drive, Amazon, X/Twitter, Reddit, Wikipedia mobile, Instagram, TikTok, Facebook, LinkedIn and Spotify.
 - Separate matching for private and normal windows and for Firefox containers.
-- Dev tooling: type checks, 274 URL test cases, web-ext lint and a pack script.
+- Dev tooling: type checks, 300+ URL test cases, web-ext lint and a pack script.
 
 ### Changed
 
 - New matcher: `http`/`https`, `www.`/`m.`, trailing slash, parameter order, empty parameters and percent-encoding no longer make a different page.
-- 70+ tracking parameters are removed. Web-app routes after `#` are kept, plain anchors are ignored.
+- 60+ tracking parameters are removed. Web-app routes and app state after `#` are kept, plain anchors are ignored; on a site's front page and in local files the part after `#` always counts.
 - Background rewritten.
 - When unsure, two addresses are treated as different pages.
 

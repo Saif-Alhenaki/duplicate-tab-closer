@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/popup.png" alt="The extension popup in light and dark mode, showing 3 tabs that can be closed" width="620">
+  <img src="assets/popup.png" alt="The extension popup in light, dark and Arabic, listing the groups of duplicate tabs with a Close copies button for each" width="720">
 </p>
 
 ## Features
@@ -24,7 +24,7 @@
 
 - **Undo:** every close, by button, shortcut or auto-close, can be undone. Tabs come back in their windows and places, pinned again, for the rest of the browser session. A tab's back history and scroll position can't come back.
 - **Duplicate groups:** the popup lists each page that is open more than once (icon, title, site, ×N copies). Click a row to jump to that tab, or press **Close copies** to clean up one page.
-- **Auto-close (off by default):** open a page that is already open and the old tab closes while the new one stays. Pinned tabs, tabs playing sound and the tab on screen in another window are never closed.
+- **Auto-close (off by default):** open a page that is already open and the old tab closes while the new one stays. The tab on screen in any window, pinned tabs, tabs playing sound and Firefox container tabs are never closed, and it waits while the browser restores tabs.
 - **Keyboard shortcut:** **Close duplicates** on Alt+Shift+D.
 - **Settings page:** auto-close, count on the icon, shortcut and language, each with a short "?" note. Changes save instantly.
 - **Arabic:** the whole popup and settings page in Arabic, right to left.
@@ -40,8 +40,8 @@
 
 ## How matching works
 
-- **Same page, different address:** `http` and `https`, `www.` and `m.`, a trailing slash, parameter order, empty parameters and percent-encoding (an Arabic address and its encoded form) don't make a different page, and 70+ tracking parameters (`utm_`, `fbclid`, `gclid`, `msclkid` and more) are removed.
-- **Anchors:** plain `#anchors` are ignored, but web-app routes after `#` are kept, so Gmail `#inbox` and `#sent` stay different.
+- **Same page, different address:** `http` and `https`, `www.` and `m.`, a trailing slash, parameter order, empty parameters and percent-encoding (an Arabic address and its encoded form) don't make a different page, and 60+ tracking parameters (`utm_`, `fbclid`, `gclid`, `msclkid` and more) are removed.
+- **Anchors:** plain `#anchors` are ignored, but web-app routes and app state after `#` are kept, so Gmail `#inbox` and `#sent` stay different. On a site's front page and in local files the part after `#` always counts.
 - **Site rules:** YouTube, Google Search, Google Docs/Sheets/Slides/Drive, Amazon, X/Twitter, Reddit, Wikipedia mobile, and share codes on Instagram, TikTok, Facebook, LinkedIn and Spotify. GitHub keeps every parameter.
 
 Private and normal windows never match each other, and neither do Firefox containers. When unsure, two addresses are treated as different pages.
@@ -60,7 +60,7 @@ Only the `tabs` and `storage` permissions. No network requests, no analytics, no
 
 ## Browser support
 
-Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers, plus Firefox 115 and newer.
+Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers, plus Firefox 115.11 and newer.
 
 ## Install from this code
 
@@ -74,7 +74,7 @@ There is no build step: the folder loads unpacked as it is.
 
 ```
 npm install
-npm run check   # type checks + 274 URL cases
+npm run check   # type checks + 300+ URL cases
 npm run lint    # web-ext lint
 npm run pack    # store zips in dist/
 ```

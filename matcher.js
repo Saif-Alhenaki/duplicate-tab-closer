@@ -18,8 +18,9 @@
  * Parameters that only track where a click came from. They are dropped on
  * every site. Names are compared in lower case.
  * Generic words that are real content on many sites (source, src, from, ref,
- * ref_url, referrer, campaign, campaignid, share_token, si, t, s …) are NOT
- * here: they are only dropped inside a site rule where they are known tracking.
+ * ref_url, referrer, campaign, campaignid, share_token, share_id, trk, si, t,
+ * s …) are NOT here: they are only dropped inside a site rule where they are
+ * known tracking.
  */
 const TRACKING_PARAMS = new Set([
   // Google Analytics and Ads
@@ -36,7 +37,7 @@ const TRACKING_PARAMS = new Set([
   // HubSpot
   "_hsenc", "_hsmi", "hsctatracking", "__hssc", "__hstc", "__hsfp",
   // Instagram, TikTok, Twitter / X, LinkedIn
-  "igshid", "igsh", "ttclid", "twclid", "li_fat_id", "trk", "trkcampaign", "trkinfo",
+  "igshid", "igsh", "ttclid", "twclid", "li_fat_id", "trkcampaign", "trkinfo",
   // Vero, Marketo, Klaviyo, ConvertKit, dotdigital, Bronto
   "vero_id", "vero_conv", "mkt_tok", "_kx", "ck_subscriber_id", "dm_i", "_bta_tid", "_bta_c",
   // Adobe / Omniture / Webtrekk
@@ -47,8 +48,8 @@ const TRACKING_PARAMS = new Set([
   "irclickid", "irgwc", "rb_clickid", "epik",
   // Yahoo consent redirects
   "guccounter", "guce_referrer", "guce_referrer_sig",
-  // Share buttons and Alibaba
-  "spm", "share_source", "share_id", "share_from", "ref_src",
+  // Alibaba and Twitter share links
+  "spm", "ref_src",
   // Branch links
   "_branch_match_id",
 ]);
@@ -67,7 +68,15 @@ const HASH_ROUTED_HOSTS = [
   "web.telegram.org", "web.skype.com", "mega.nz",
   "outlook.live.com", "outlook.office.com", "outlook.office365.com",
   "icloud.com", "mail.zoho.com", "excalidraw.com",
+  // Cloud consoles: #home and #allservices, #Instances: and #Volumes: are pages
+  "portal.azure.com", "entra.microsoft.com", "intune.microsoft.com", "admin.microsoft.com",
+  "console.aws.amazon.com",
+  // SAP Fiori launchpads: #Shell-home and #SalesOrder-display are apps
+  "ondemand.com", "cloud.sap",
 ];
+
+/** True for a host in HASH_ROUTED_HOSTS or one of its sub-domains. */
+const isHashRoutedHost = hostIn(...HASH_ROUTED_HOSTS);
 
 /**
  * @typedef {Object} Param
@@ -84,6 +93,7 @@ const HASH_ROUTED_HOSTS = [
  * @property {Param[]} params
  * @property {string} hash   without the "#"; text highlights (:~:) already removed
  * @property {string[] | null} keepOnly  set by a rule: keep only these parameters
+ *                                       ("as_*" keeps every name starting with as_)
  */
 
 /**
@@ -138,7 +148,14 @@ const SITE_RULES = [
     name: "Google search",
     match: new RegExp("^google\\." + COUNTRY_DOMAIN + "$"),
     rewrite(p) {
-      if (p.path === "/search") p.keepOnly = ["q", "tbm", "udm", "tbs", "start"];
+      // Language, region, SafeSearch, result count and the advanced-search
+      // fields (as_*) change the results too, so they are kept.
+      if (p.path === "/search") {
+        p.keepOnly = [
+          "q", "tbm", "udm", "tbs", "start", "hl", "gl", "lr", "cr", "safe", "num",
+          "filter", "nfpr", "ibp", "uule", "tbo", "as_*",
+        ];
+      }
     },
   },
   {
@@ -292,12 +309,32 @@ function isTrackingParam(id) {
 }
 
 /**
- * True when the hash picks a view inside a web app rather than a spot on the
- * page: #/inbox, #!/user, #@name, #view=2, #a/b, #x?y, #a&b.
+ * True when the hash picks a view or holds app state rather than naming a spot
+ * on the page: #/inbox, #!/user, #@name, #view=2, #a/b, #x?y, #a&b,
+ * #Instances:sort=id, #pako:eNp…, #(state), #{json}, an encoded ASCII sign
+ * (%7B, %22 …), a data blob (25+ characters without - _ or .) or anything
+ * very long. Encoded non-ASCII letters (an Arabic anchor) and slugs like
+ * #how-to-install stay plain anchors.
  * @param {string} hash
  */
 function isRouteHash(hash) {
-  return /^[/!@]/.test(hash) || /[/=?&]/.test(hash);
+  const text = safeDecode(hash);
+  return (
+    /^[/!@]/.test(hash) ||
+    /[/=?&:,()~+;{}[\]$]/.test(hash) ||
+    /%[0-7][0-9A-F]/.test(hash) ||
+    /[^-_.]{25,}/.test(text) ||
+    text.length > 100
+  );
+}
+
+/**
+ * True for paths where a web app usually lives and switches views by hash:
+ * the site's root (example.com/#inbox), /index.html, and SAP Fiori launchpads.
+ * @param {string} path  already without its trailing slash
+ */
+function isAppPath(path) {
+  return path === "" || /^\/index\.html?$/i.test(path) || /\/(?:flp|FioriLaunchpad\.html)$/i.test(path);
 }
 
 /**
@@ -318,10 +355,13 @@ function matchKey(url) {
   if (scheme !== "http:" && scheme !== "https:" && scheme !== "file:") return "raw:" + url;
 
   // Host: already lower case from the URL parser. Drop a trailing dot, then a
-  // leading www. and m. (only when a real domain is left behind).
+  // leading www. and m. (only when a real domain is left behind; never for a
+  // file share's computer name).
   let host = u.hostname.replace(/\.$/, "");
-  if (host.startsWith("www.") && host.indexOf(".", 4) > 0) host = host.slice(4);
-  if (host.startsWith("m.") && host.indexOf(".", 2) > 0) host = host.slice(2);
+  if (scheme !== "file:") {
+    if (host.startsWith("www.") && host.indexOf(".", 4) > 0) host = host.slice(4);
+    if (host.startsWith("m.") && host.indexOf(".", 2) > 0) host = host.slice(2);
+  }
 
   // Path: case kept; one trailing slash means nothing (and "/" equals "").
   let path = tidyPercent(u.pathname);
@@ -346,7 +386,7 @@ function matchKey(url) {
   const keepAll = !!(rule && rule.keepAllParams);
   const params = p.params.filter((x) => {
     if (x.value === "") return false;
-    if (keepOnly) return keepOnly.includes(x.id);
+    if (keepOnly) return keepOnly.some((k) => (k.endsWith("*") ? x.id.startsWith(k.slice(0, -1)) : x.id === k));
     if (drop && drop.has(x.id)) return false;
     return keepAll || !isTrackingParam(x.id);
   });
@@ -355,7 +395,11 @@ function matchKey(url) {
   const query = params.map((x) => (x.value === null ? x.name : x.name + "=" + x.value)).join("&");
 
   // A plain anchor (#section) is a spot on the same page; a route is a page.
-  const keepHash = p.hash !== "" && (isRouteHash(p.hash) || hostIn(...HASH_ROUTED_HOSTS)(p.host));
+  // Local files, a site's root and known hash-routed sites always keep it:
+  // there #inbox and #sent may well be two views of one app.
+  const keepHash =
+    p.hash !== "" &&
+    (scheme === "file:" || isRouteHash(p.hash) || isAppPath(p.path) || isHashRoutedHost(p.host));
 
   const user = u.username ? u.username + (u.password ? ":" + u.password : "") + "@" : "";
   return (

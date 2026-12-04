@@ -30,14 +30,14 @@ Duplicate Tab Closer finds the pages you have open more than once and closes the
 - Keeps the tab you used most recently
 - Option to keep pinned tabs
 - The toolbar icon shows how many tabs can be closed
-- Ignores things that don't change the page: http or https, www. and m., a trailing slash, parameter order, 70+ tracking parameters (utm_, fbclid, gclid and more), and plain #anchors
+- Ignores things that don't change the page: http or https, www. and m., a trailing slash, parameter order, 60+ tracking parameters (utm_, fbclid, gclid and more), and plain #anchors
 - Knows YouTube, Google Search, Google Docs, Sheets, Slides and Drive, Amazon, X, Reddit, Wikipedia and more
 - Private and normal windows never match each other
 - When unsure, two addresses are treated as different pages
 
 **Safe by design**
 
-- Auto-close is off by default, and never closes pinned tabs, tabs playing sound or the tab on screen in another window
+- Auto-close is off by default, and never closes the tab on screen in any window, pinned tabs, tabs playing sound or Firefox container tabs
 - No network requests, no analytics, no ads. Nothing leaves your device.
 - Only the tabs and storage permissions
 
@@ -61,14 +61,14 @@ Works in Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers. Source
 - تبقى علامة التبويب التي استخدمتها آخر مرة
 - خيار لإبقاء علامات التبويب المثبّتة
 - أيقونة الإضافة تعرض عدد علامات التبويب التي يمكن إغلاقها
-- يتجاهل ما لا يغيّر الصفحة: http أو https، وwww. وm.، والشرطة المائلة في آخر العنوان، وترتيب المعاملات، وأكثر من 70 معامل تتبع (مثل utm_ وfbclid وgclid)، وروابط الأقسام (#) داخل الصفحة نفسها
+- يتجاهل ما لا يغيّر الصفحة: http أو https، وwww. وm.، والشرطة المائلة في آخر العنوان، وترتيب المعاملات، وأكثر من 60 معامل تتبع (مثل utm_ وfbclid وgclid)، وروابط الأقسام (#) داخل الصفحة نفسها
 - يعرف YouTube وبحث Google ومستندات Google وجداولها وعروضها وDrive وAmazon وX وReddit وويكيبيديا وغيرها
 - لا تتطابق نوافذ التصفح الخاص مع النوافذ العادية أبدًا
 - إذا لم يتأكد من التطابق، يعدّ العنوانين صفحتين مختلفتين
 
 **آمن بطبيعته**
 
-- الإغلاق التلقائي متوقف افتراضيًا، ولا يغلق أبدًا علامات التبويب المثبّتة ولا التي يصدر منها صوت ولا علامة التبويب المعروضة في نافذة أخرى
+- الإغلاق التلقائي متوقف افتراضيًا، ولا يغلق أبدًا علامة التبويب المعروضة في أي نافذة، ولا علامات التبويب المثبّتة، ولا التي يصدر منها صوت، ولا علامات التبويب داخل حاويات Firefox
 - لا طلبات شبكة، ولا تحليلات، ولا إعلانات. لا يغادر جهازك أي شيء.
 - يطلب صلاحيتَي علامات التبويب والتخزين فقط
 
@@ -102,18 +102,18 @@ Duplicate Tab Closer finds the pages you have open more than once and closes the
 - Keeps the tab you used most recently
 - Option to keep pinned tabs
 - The toolbar icon shows how many tabs can be closed
-- Ignores things that don't change the page: http or https, www. and m., a trailing slash, parameter order, 70+ tracking parameters (utm_, fbclid, gclid and more), and plain #anchors
+- Ignores things that don't change the page: http or https, www. and m., a trailing slash, parameter order, 60+ tracking parameters (utm_, fbclid, gclid and more), and plain #anchors
 - Knows YouTube, Google Search, Google Docs, Sheets, Slides and Drive, Amazon, X, Reddit, Wikipedia and more
 - Private and normal windows never match each other, and neither do Firefox containers
 - When unsure, two addresses are treated as different pages
 
 **Safe by design**
 
-- Auto-close is off by default, and never closes pinned tabs, tabs playing sound or the tab on screen in another window
+- Auto-close is off by default, and never closes the tab on screen in any window, pinned tabs, tabs playing sound or Firefox container tabs
 - No network requests, no analytics, no ads. Nothing leaves your device.
 - Only the tabs and storage permissions
 
-Works in Firefox 115 and newer. Source code: https://github.com/Saif-Alhenaki/duplicate-tab-closer
+Works in Firefox 115.11 and newer. Source code: https://github.com/Saif-Alhenaki/duplicate-tab-closer
 
 ## Description (Arabic)
 
@@ -133,18 +133,18 @@ Works in Firefox 115 and newer. Source code: https://github.com/Saif-Alhenaki/du
 - تبقى علامة التبويب التي استخدمتها آخر مرة
 - خيار لإبقاء علامات التبويب المثبّتة
 - أيقونة الإضافة تعرض عدد علامات التبويب التي يمكن إغلاقها
-- يتجاهل ما لا يغيّر الصفحة: http أو https، وwww. وm.، والشرطة المائلة في آخر العنوان، وترتيب المعاملات، وأكثر من 70 معامل تتبع (مثل utm_ وfbclid وgclid)، وروابط الأقسام (#) داخل الصفحة نفسها
+- يتجاهل ما لا يغيّر الصفحة: http أو https، وwww. وm.، والشرطة المائلة في آخر العنوان، وترتيب المعاملات، وأكثر من 60 معامل تتبع (مثل utm_ وfbclid وgclid)، وروابط الأقسام (#) داخل الصفحة نفسها
 - يعرف YouTube وبحث Google ومستندات Google وجداولها وعروضها وDrive وAmazon وX وReddit وويكيبيديا وغيرها
 - لا تتطابق نوافذ التصفح الخاص مع النوافذ العادية أبدًا، ولا حاويات Firefox مع بعضها
 - إذا لم يتأكد من التطابق، يعدّ العنوانين صفحتين مختلفتين
 
 **آمن بطبيعته**
 
-- الإغلاق التلقائي متوقف افتراضيًا، ولا يغلق أبدًا علامات التبويب المثبّتة ولا التي يصدر منها صوت ولا علامة التبويب المعروضة في نافذة أخرى
+- الإغلاق التلقائي متوقف افتراضيًا، ولا يغلق أبدًا علامة التبويب المعروضة في أي نافذة، ولا علامات التبويب المثبّتة، ولا التي يصدر منها صوت، ولا علامات التبويب داخل حاويات Firefox
 - لا طلبات شبكة، ولا تحليلات، ولا إعلانات. لا يغادر جهازك أي شيء.
 - يطلب صلاحيتَي علامات التبويب والتخزين فقط
 
-يعمل في Firefox 115 وما بعده. الشيفرة المصدرية: https://github.com/Saif-Alhenaki/duplicate-tab-closer
+يعمل في Firefox 115.11 وما بعده. الشيفرة المصدرية: https://github.com/Saif-Alhenaki/duplicate-tab-closer
 
 # What's new in 2.0 (release notes)
 

@@ -36,7 +36,7 @@
   "saved": { "message": "Saved" },
   "helpButton": { "message": "What does this mean?" },
   "autoCloseLabel": { "message": "Auto-close duplicates" },
-  "autoCloseHelp": { "message": "When this is on and you open a page that is already open, the old tab closes and the new one stays. Pinned tabs and tabs playing sound are never closed. Changed your mind? Press Undo in the popup." },
+  "autoCloseHelp": { "message": "When this is on and you open a page that is already open, the old tab closes and the new one stays. The tab on screen, pinned tabs and tabs playing sound are never closed. Changed your mind? Press Undo in the popup." },
   "showBadgeLabel": { "message": "Show the count on the icon" },
   "showBadgeHelp": { "message": "The number on the icon is how many tabs “Close duplicates” would close right now: every extra copy of a page that is open more than once." },
   "shortcutLabel": { "message": "Keyboard shortcut" },

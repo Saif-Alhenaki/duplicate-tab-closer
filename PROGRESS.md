@@ -5,7 +5,7 @@ status: in-progress
 tested: none
 untested: none
 brain: not yet
-updated: 2026-12-05 02:10
+updated: 2026-12-05 04:30
 
 ## About
 - Duplicate Tab Closer: Chrome/Chromium + Firefox 115+ extension, MV3, plain JS with // @ts-check
@@ -22,8 +22,8 @@ updated: 2026-12-05 02:10
 - [x] 1.6 i18n core — opus · 58 keys, Arabic six plural forms
 - [x] 1.7 Popup redesign + preview harness — sonnet:high · lead checked 19 shots, count moved to site line
 - [x] 1.8 Settings page — sonnet:high · lead checked shots, RTL and Firefox mode ok
-- [~] 1.9 Fresh-head review — opus:xhigh (background, read-only)
-- [~] 1.10 Manifest 2.0.0, check + lint clean — opus · manifest written early for the pages
+- [x] 1.9 Fresh-head review — opus:xhigh · 2 must + 11 should findings, all proven and fixed, 304 cases pass
+- [x] 1.10 Manifest 2.0.0, check + lint clean — opus · tsc clean, 304/304 cases, lint 0 errors + the 3 expected warnings
 - [x] 1.11 Docs: README, PRIVACY, CHANGELOG, STORE — sonnet:medium · Arabic checked, Firefox texts made full
 - [ ] 1.12 Pack store zips — opus (one command)
 - [~] 1.13 Store + README screenshots — sonnet:medium (background)
@@ -49,7 +49,13 @@ updated: 2026-12-05 02:10
 - Added: Firefox tabs hidden by tab-group extensions are never counted or closed
 - Popup favicons: only icons the browser already holds as data: addresses are shown, others get the letter circle — loading a site's icon URL would be a network request (Chrome gives https icon URLs, so Chrome users mostly see letters)
 - Auto-close: a fresh browser session counts every open tab as settled, so start-up session restore never auto-closes; after a worker wake, an unseen loading tab is checked
-- Added: if auto-close removes the tab on screen in that window, the new copy is shown first; auto-closes within 3 s share one Undo
+- Auto-closes within 3 s of the first one share one Undo
+- Review fix, deviates from the plan: auto-close never closes ANY tab on screen (the plan only protected other windows' visible tab); the old "show the new copy first" step is gone
+- Review fixes, auto-close only acts when sure: the new page must be fully loaded (rechecked up to ~1 min), the old copies settled and not mid-navigation; only the tab on screen or a tab opened in the last 30 s triggers it; quiet for 20 s after browser start and 5 s after 4+ new tabs within 1 s (those tabs' first page is only remembered); never offline, never discarded, never Firefox container tabs, never popup or app windows
+- Review fixes: closing, Undo and auto-close run on one queue; a tab reopened by Undo has its first page only remembered (up to 60 s) instead of a 10 s clock
+- Matcher review fixes: the hash is kept on a site's root and /index.html, in file:// pages, on Azure/Entra/Intune/M365 admin, AWS console and SAP Fiori, and whenever it holds : , ( ) ~ + ; { } [ ] $, an encoded ASCII sign or a 25+ character blob; Arabic and slug anchors stay plain
+- Matcher review fixes: trk, share_id, share_source and share_from are no longer global tracking (real ids on some sites; LinkedIn and Reddit rules still drop them) → 67 names, docs say 60+; Google search also keeps hl, gl, lr, cr, safe, num, filter, nfpr, ibp, uule, tbo and as_*; file:// hosts keep www. and m.
+- Firefox strict_min_version 115.11: Firefox 115.0–115.10 can't load a background with both service_worker and scripts (bug 1860304, fixed in 121 and ESR 115.11); docs say 115.11
 - Undo: a window that is gone gets a new window; a Firefox container tab comes back in its container, or in the default one if Firefox refuses (no cookies permission)
 
 ## Later

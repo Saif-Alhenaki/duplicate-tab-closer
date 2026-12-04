@@ -36,8 +36,15 @@ if (typeof importScripts === "function") importScripts("matcher.js");
   const STORE_UNDO = "undo"; // the last close action
   const COMMAND = "close-duplicates";
   const SETTLE_MS = 1500; // an address counts as settled this long after its last change
-  const UNDO_GRACE_MS = 10000; // tabs reopened by Undo are left alone this long
-  const AUTO_MERGE_MS = 3000; // auto-closes this close together share one Undo
+  const MAX_SETTLE_TRIES = 40; // a page still loading is looked at again, for about a minute
+  const UNDO_GRACE_MS = 10000; // pages reopened by Undo are never auto-closed this long
+  const FIRST_SETTLE_MS = 60000; // a reopened or burst tab's first page is only remembered (at most this long)
+  const RECENT_TAB_MS = 30000; // a tab in the background triggers auto-close only this soon after it opened
+  const START_QUIET_MS = 20000; // no auto-close this long after the browser starts
+  const BURST_QUIET_MS = 5000; // nor this long after a burst of new tabs (a restored window)
+  const BURST_COUNT = 4; // this many new tabs …
+  const BURST_WINDOW_MS = 1000; // … within this time make a burst
+  const AUTO_MERGE_MS = 3000; // auto-closes this close together (from the first) share one Undo
   const BADGE_DELAY_MS = 150;
   const BADGE_COLOR = "#d93025";
 
@@ -53,13 +60,46 @@ if (typeof importScripts === "function") importScripts("matcher.js");
   /** Pending "has the address settled?" timers, per tab. */
   /** @type {Map<number, ReturnType<typeof setTimeout>>} */
   const settleTimers = new Map();
-  /** Tabs and pages reopened by Undo: auto-close ignores them until the time stored. */
+  /** How many times each tab was found still loading when its timer ran. */
   /** @type {Map<number, number>} */
-  const restoredTabs = new Map();
+  const settleTries = new Map();
+  /**
+   * Tabs whose next settled page is only remembered and never closes anything:
+   * tabs reopened by Undo and tabs that came in a burst. Value: when this lapses.
+   * @type {Map<number, number>}
+   */
+  const quietTabs = new Map();
+  /** Pages reopened by Undo: auto-close leaves every copy alone until the time stored. */
   /** @type {Map<string, number>} */
   const restoredKeys = new Map();
-  /** Auto-close checks run one at a time, so two copies can never close each other. */
-  let autoChain = Promise.resolve();
+  /** When each tab was created (while this worker has been running). */
+  /** @type {Map<number, number>} */
+  const createdAt = new Map();
+  /** The newest tabs, to spot a burst. */
+  /** @type {Array<{ id: number, time: number }>} */
+  let recentCreates = [];
+  /** Until this time auto-close only remembers pages (browser start, bursts). */
+  let quietUntil = 0;
+  /**
+   * Closing, Undo and auto-close checks run one at a time, so two copies can
+   * never close each other and Undo never meets a half-finished close.
+   */
+  let chain = Promise.resolve();
+
+  /**
+   * Runs fn after everything queued before it.
+   * @template T
+   * @param {() => Promise<T>} fn
+   * @returns {Promise<T>}
+   */
+  function serial(fn) {
+    const run = chain.then(fn);
+    chain = run.then(
+      () => {},
+      () => {},
+    );
+    return run;
+  }
 
   // ---------------------------------------------------------------------------
   // Keys and groups
@@ -120,7 +160,7 @@ if (typeof importScripts === "function") importScripts("matcher.js");
    * and so does every other window's visible tab against a background tab.
    */
   async function findGroups() {
-    const tabs = await api.tabs.query({});
+    const tabs = await api.tabs.query({ windowType: "normal" });
     const groups = collectGroups(tabs);
     let focusedWindow = -1;
     try {
@@ -192,9 +232,12 @@ if (typeof importScripts === "function") importScripts("matcher.js");
     // the browser restores at start-up never trigger auto-close.
     const fresh = !savedKeys;
 
+    // The browser is busy restoring tabs right after it starts: stay quiet.
+    if (fresh) quietUntil = Date.now() + START_QUIET_MS;
+
     let tabs = /** @type {chrome.tabs.Tab[]} */ ([]);
     try {
-      tabs = await api.tabs.query({});
+      tabs = await api.tabs.query({ windowType: "normal" });
     } catch {}
     for (const t of tabs) {
       if (t.id === undefined) continue;
@@ -242,7 +285,7 @@ if (typeof importScripts === "function") importScripts("matcher.js");
     await ready;
     let n = 0;
     try {
-      for (const g of collectGroups(await api.tabs.query({}))) n += g.tabs.length - 1;
+      for (const g of collectGroups(await api.tabs.query({ windowType: "normal" }))) n += g.tabs.length - 1;
     } catch {}
     const text = settings.showBadge && n > 0 ? String(n) : "";
     try {
@@ -280,14 +323,19 @@ if (typeof importScripts === "function") importScripts("matcher.js");
     const now = Date.now();
     const merge = kind === "auto" && previous !== null && previous.kind === "auto" && now - previous.time < AUTO_MERGE_MS;
     const earlier = merge && previous ? previous.tabs : [];
-    undo = { kind, time: now, tabs: [...earlier, ...saved] };
+    // A merged entry keeps the time of its first close, so a steady stream of
+    // auto-closes still splits into separate Undo steps.
+    const time = merge && previous ? previous.time : now;
+    /** @type {UndoEntry} */
+    const entry = { kind, time, tabs: [...earlier, ...saved] };
+    undo = entry;
     await persistNow();
 
     const results = await Promise.allSettled(tabs.map((t) => api.tabs.remove(t.id)));
     const closed = saved.filter((_, i) => results[i].status === "fulfilled");
     // A tab that could not be closed (already gone) must not come back on Undo.
-    if (closed.length !== saved.length) {
-      undo = closed.length || merge ? { kind, time: now, tabs: [...earlier, ...closed] } : previous;
+    if (closed.length !== saved.length && undo === entry) {
+      undo = closed.length || merge ? { kind, time, tabs: [...earlier, ...closed] } : previous;
       persistNow();
     }
     scheduleBadge();
@@ -333,6 +381,7 @@ if (typeof importScripts === "function") importScripts("matcher.js");
     await persistNow();
 
     const until = Date.now() + UNDO_GRACE_MS;
+    const firstSettleBy = Date.now() + FIRST_SETTLE_MS;
     // Mark the pages first: their tabs' events may arrive before tabs.create returns.
     for (const s of entry.tabs) restoredKeys.set(groupKey(s), until);
 
@@ -359,7 +408,7 @@ if (typeof importScripts === "function") importScripts("matcher.js");
         } else {
           tabId = (await createTab(s, windowId)).id;
         }
-        if (tabId !== undefined) restoredTabs.set(tabId, until);
+        if (tabId !== undefined) quietTabs.set(tabId, firstSettleBy);
         restored++;
       } catch {}
     }
@@ -393,9 +442,11 @@ if (typeof importScripts === "function") importScripts("matcher.js");
    * The tab's address changed: check it once it has settled (load complete,
    * or SETTLE_MS after the last change, whichever comes first).
    * @param {number} tabId
+   * @param {number} [tries]  how many times it was already found still loading
    */
-  function watchTab(tabId) {
+  function watchTab(tabId, tries = 0) {
     clearTimeout(settleTimers.get(tabId));
+    settleTries.set(tabId, tries);
     settleTimers.set(tabId, setTimeout(() => settle(tabId), SETTLE_MS));
   }
 
@@ -403,7 +454,29 @@ if (typeof importScripts === "function") importScripts("matcher.js");
   function settle(tabId) {
     clearTimeout(settleTimers.get(tabId));
     settleTimers.delete(tabId);
-    autoChain = autoChain.then(() => autoCloseFor(tabId)).catch(() => {});
+    serial(() => autoCloseFor(tabId)).catch(() => {});
+  }
+
+  /**
+   * A new tab: remember when it came, and spot a burst of new tabs (a restored
+   * window or session). Tabs that arrive while it is quiet only have their
+   * first page remembered.
+   * @param {number} tabId
+   */
+  function noteCreated(tabId) {
+    const now = Date.now();
+    for (const [id, time] of createdAt) if (now - time > RECENT_TAB_MS) createdAt.delete(id);
+    createdAt.set(tabId, now);
+    recentCreates = recentCreates.filter((c) => now - c.time <= BURST_WINDOW_MS);
+    recentCreates.push({ id: tabId, time: now });
+    if (recentCreates.length >= BURST_COUNT) quietUntil = Math.max(quietUntil, now + BURST_QUIET_MS);
+    if (now < quietUntil) for (const c of recentCreates) quietTabs.set(c.id, now + FIRST_SETTLE_MS);
+  }
+
+  /** @param {number} now  forgets guards whose time has passed */
+  function pruneGuards(now) {
+    for (const [id, time] of quietTabs) if (time <= now) quietTabs.delete(id);
+    for (const [key, time] of restoredKeys) if (time <= now) restoredKeys.delete(key);
   }
 
   /**
@@ -411,17 +484,33 @@ if (typeof importScripts === "function") importScripts("matcher.js");
    * @param {string} key
    * @param {number} now
    */
-  function isRestored(tabId, key, now) {
-    return (restoredTabs.get(tabId) ?? 0) > now || (restoredKeys.get(key) ?? 0) > now;
+  function isGuarded(tabId, key, now) {
+    return (quietTabs.get(tabId) ?? 0) > now || (restoredKeys.get(key) ?? 0) > now;
   }
 
   /**
-   * A tab's address has settled. If it just became a page that is already
-   * open, close the OLD copies and keep this one — never a pinned tab, a tab
-   * playing sound, or the tab on screen in another window.
+   * A Firefox container tab. Undo can't always bring one back in its
+   * container, so auto-close never touches them.
+   * @param {chrome.tabs.Tab} tab
+   */
+  function inContainer(tab) {
+    const c = tab.cookieStoreId;
+    return !!c && c !== "firefox-default" && c !== "firefox-private";
+  }
+
+  /**
+   * A tab's address has settled. If the user just went to a page that is
+   * already open, close the OLD copies and keep this one. Never closed: the
+   * tab on screen in any window, a pinned tab, a tab playing sound, a tab whose
+   * own page is still changing, container tabs and tabs in popup or app
+   * windows. When anything is unclear, nothing closes.
    * @param {number} tabId
    */
   async function autoCloseFor(tabId) {
+    // A newer change of this tab is already waiting: that check decides.
+    if (settleTimers.has(tabId)) return;
+    const now = Date.now();
+    pruneGuards(now);
     /** @type {chrome.tabs.Tab} */
     let tab;
     try {
@@ -434,35 +523,43 @@ if (typeof importScripts === "function") importScripts("matcher.js");
       persistSoon();
       return;
     }
+    // Still loading or about to go elsewhere: look again shortly. A page that
+    // never finishes is remembered but closes nothing.
+    const tries = settleTries.get(tabId) ?? 0;
+    settleTries.delete(tabId);
+    const loading = !tab.discarded && (!!tab.pendingUrl || tab.status !== "complete");
+    if (loading && tries < MAX_SETTLE_TRIES) {
+      watchTab(tabId, tries + 1);
+      return;
+    }
     const key = keyOf(tab);
     const before = settledKeys.get(tabId);
     settledKeys.set(tabId, key);
     persistSoon();
+    // The first page of a tab reopened by Undo or opened in a burst.
+    const quiet = quietTabs.delete(tabId);
     // Still the same page (an anchor, a reload, a redirect back): nothing new.
-    if (before === key) return;
-    if (!settings.autoClose) return;
-    const now = Date.now();
-    if (isRestored(tabId, key, now)) return;
+    if (before === key || quiet || loading || tab.discarded) return;
+    if (!settings.autoClose || now < quietUntil || !navigator.onLine) return;
+    // Only a page the user just went to: in the tab on screen, or in a tab
+    // opened moments ago (not a background tab that wandered there itself).
+    if (!tab.active && now - (createdAt.get(tabId) ?? 0) > RECENT_TAB_MS) return;
+    if (inContainer(tab) || isGuarded(tabId, key, now)) return;
 
-    const all = await api.tabs.query({});
+    const all = await api.tabs.query({ windowType: "normal" });
+    if (!all.some((t) => t.id === tabId)) return; // a popup or app window
     const victims = all.filter(countable).filter(
       (t) =>
         t.id !== tabId &&
         keyOf(t) === key &&
+        settledKeys.get(t.id) === key &&
+        !settleTimers.has(t.id) &&
+        !t.active &&
         !t.pinned &&
         !t.audible &&
-        !(t.active && t.windowId !== tab.windowId) &&
-        !isRestored(t.id, key, now),
+        !isGuarded(t.id, key, now),
     );
-    if (!victims.length) return;
-    // If the old copy is the tab on screen in this window, show the new one
-    // first, so the window does not jump to some unrelated tab.
-    if (!tab.active && victims.some((t) => t.active && t.windowId === tab.windowId)) {
-      try {
-        await api.tabs.update(tabId, { active: true });
-      } catch {}
-    }
-    await closeTabs(victims, "auto");
+    if (victims.length) await closeTabs(victims, "auto");
   }
 
   // ---------------------------------------------------------------------------
@@ -524,14 +621,16 @@ if (typeof importScripts === "function") importScripts("matcher.js");
     switch (msg && msg.type) {
       case "getStatus":
         return getStatus();
-      case "closeDuplicates":
-        return { closed: await closeDuplicates(msg.mode === "keepPinned" ? "keepPinned" : "default") };
+      case "closeDuplicates": {
+        const mode = msg.mode === "keepPinned" ? "keepPinned" : "default";
+        return { closed: await serial(() => closeDuplicates(mode)) };
+      }
       case "closeGroup":
-        return { closed: await closeGroup(String(msg.key)) };
+        return { closed: await serial(() => closeGroup(String(msg.key))) };
       case "focusTab":
         return { ok: await focusTab(Number(msg.id)) };
       case "undo":
-        return { restored: await restoreUndo() };
+        return { restored: await serial(restoreUndo) };
       case "getUndo":
         return { count: undo ? undo.tabs.length : 0, time: undo ? undo.time : 0 };
       default:
@@ -566,6 +665,7 @@ if (typeof importScripts === "function") importScripts("matcher.js");
     await ready;
     if (tab.id === undefined) return;
     touch(tab.id);
+    noteCreated(tab.id);
     if (countable(tab)) watchTab(tab.id);
     scheduleBadge();
   });
@@ -584,7 +684,9 @@ if (typeof importScripts === "function") importScripts("matcher.js");
     settledKeys.delete(tabId);
     clearTimeout(settleTimers.get(tabId));
     settleTimers.delete(tabId);
-    restoredTabs.delete(tabId);
+    settleTries.delete(tabId);
+    quietTabs.delete(tabId);
+    createdAt.delete(tabId);
     persistSoon();
     scheduleBadge();
   });
@@ -606,7 +708,7 @@ if (typeof importScripts === "function") importScripts("matcher.js");
   api.commands.onCommand.addListener(async (command) => {
     if (command !== COMMAND) return;
     await ready;
-    await closeDuplicates("default");
+    await serial(() => closeDuplicates("default"));
   });
 
   api.storage.onChanged.addListener(async (changes, area) => {
