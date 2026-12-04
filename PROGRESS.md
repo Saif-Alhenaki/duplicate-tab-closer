@@ -19,12 +19,12 @@ updated: 2026-12-05 02:10
 - [x] 1.3 matcher.js — opus · all 274 cases pass
 - [x] 1.4 URL cases + check script — sonnet:high · 274 cases, 0.08 s
 - [x] 1.5 background.js rewrite — opus · tsc clean
-- [~] 1.6 i18n core: i18n.js + en/ar messages — opus
-- [ ] 1.7 Popup redesign + test page + screenshots — sonnet:high
+- [x] 1.6 i18n core — opus · 58 keys, Arabic six plural forms
+- [~] 1.7 Popup redesign + test page + screenshots — sonnet:high (background)
 - [ ] 1.8 Settings page — sonnet:high
-- [ ] 1.9 Fresh-head review — opus:xhigh
-- [ ] 1.10 Manifest 2.0.0, check + lint clean — opus
-- [ ] 1.11 Docs: README, PRIVACY, CHANGELOG, STORE — sonnet:medium
+- [~] 1.9 Fresh-head review — opus:xhigh (background, read-only)
+- [~] 1.10 Manifest 2.0.0, check + lint clean — opus · manifest written early for the pages
+- [~] 1.11 Docs: README, PRIVACY, CHANGELOG, STORE — sonnet:medium (background)
 - [ ] 1.12 Pack store zips — opus (one command)
 - [ ] 1.13 Store + README screenshots — sonnet:medium (can wait)
 - [ ] 1.14 Remove old Desktop copy — opus
@@ -40,6 +40,8 @@ updated: 2026-12-05 02:10
 ## Decisions
 - Scripts load as plain scripts, not ES modules: Firefox 115 safe; Chrome service worker uses importScripts("matcher.js"), Firefox background lists matcher.js then background.js
 - Guide: no (plan says so)
+- Arabic wording follows Chrome's Arabic UI: علامة تبويب for tab, verbal nouns on buttons (إغلاق، تغيير، تراجع), Western digits like the badge
+- Dev only: playwright-core added for preview screenshots, driving the installed Chrome (channel chrome), never shipped
 - Matcher, stricter than 1.1.0: pk_, ga_ and fb_ prefixes became exact name lists (pk_id can be a real id); share_token is no longer dropped (it can be an access token); bare flags like ?print are kept; + vs %20 and / vs %2F stay different
 - Added: more hash-routed hosts (diagrams.net, Telegram Web, Outlook, iCloud, Zoho, Excalidraw…) and a Wikipedia mobile rule — Telegram #chat ids and draw.io #G file ids would otherwise wrongly match
 - Added: Firefox tabs hidden by tab-group extensions are never counted or closed
