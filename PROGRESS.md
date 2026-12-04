@@ -24,7 +24,7 @@ updated: 2026-12-05 02:10
 - [ ] 1.8 Settings page — sonnet:high
 - [~] 1.9 Fresh-head review — opus:xhigh (background, read-only)
 - [~] 1.10 Manifest 2.0.0, check + lint clean — opus · manifest written early for the pages
-- [~] 1.11 Docs: README, PRIVACY, CHANGELOG, STORE — sonnet:medium (background)
+- [x] 1.11 Docs: README, PRIVACY, CHANGELOG, STORE — sonnet:medium · Arabic checked, Firefox texts made full
 - [ ] 1.12 Pack store zips — opus (one command)
 - [ ] 1.13 Store + README screenshots — sonnet:medium (can wait)
 - [ ] 1.14 Remove old Desktop copy — opus

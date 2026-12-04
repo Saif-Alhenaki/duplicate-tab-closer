@@ -20,22 +20,68 @@
 
 ## Features
 
+**New in 2.0**
+
+- **Undo:** every close, by button, shortcut or auto-close, can be undone. Tabs come back in their windows and places, pinned again, for the rest of the browser session. A tab's back history and scroll position can't come back.
+- **Duplicate groups:** the popup lists each page that is open more than once (icon, title, site, ×N copies). Click a row to jump to that tab, or press **Close copies** to clean up one page.
+- **Auto-close (off by default):** open a page that is already open and the old tab closes while the new one stays. Pinned tabs, tabs playing sound and the tab on screen in another window are never closed.
+- **Keyboard shortcut:** **Close duplicates** on Alt+Shift+D.
+- **Settings page:** auto-close, count on the icon, shortcut and language, each with a short "?" note. Changes save instantly.
+- **Arabic:** the whole popup and settings page in Arabic, right to left.
+- **More accurate matching:** site rules for YouTube, Google Docs, Amazon and more, plus encoded addresses (see below).
+
+**Since 1.x**
+
 - **Live count:** the toolbar icon shows how many duplicate tabs you have open.
 - **Keeps the right tab:** closes older copies and keeps the one you used most recently.
-- **Pinned-safe mode:** if a copy is pinned, only the non-pinned copies close.
-- **Smart matching:** ignores things that don't change the page, like tracking codes (`utm_`, `fbclid`, `gclid`), `www.`, and `#` page anchors.
+- **Pinned-safe mode:** **Close duplicates · keep pinned** closes only the non-pinned copies.
 - **Light and dark mode:** follows your browser or system theme.
-- **Private by design:** makes no network requests, has no analytics, and no data leaves your device. See the [privacy policy](PRIVACY.md).
+- **Private by design:** no network requests, no analytics, nothing leaves your device. See the [privacy policy](PRIVACY.md).
+
+## How matching works
+
+- **Same page, different address:** `http` and `https`, `www.` and `m.`, a trailing slash, parameter order, empty parameters and percent-encoding (an Arabic address and its encoded form) don't make a different page, and 70+ tracking parameters (`utm_`, `fbclid`, `gclid`, `msclkid` and more) are removed.
+- **Anchors:** plain `#anchors` are ignored, but web-app routes after `#` are kept, so Gmail `#inbox` and `#sent` stay different.
+- **Site rules:** YouTube, Google Search, Google Docs/Sheets/Slides/Drive, Amazon, X/Twitter, Reddit, Wikipedia mobile, and share codes on Instagram, TikTok, Facebook, LinkedIn and Spotify. GitHub keeps every parameter.
+
+Private and normal windows never match each other, and neither do Firefox containers. When unsure, two addresses are treated as different pages.
+
+## Keyboard shortcut
+
+**Close duplicates** is Alt+Shift+D by default. In Chrome and other Chromium browsers, change it on the browser's shortcuts page (the settings page has a button that opens it). In Firefox, change it right on the settings page.
+
+## Arabic support
+
+Choose **Auto**, **English** or **العربية** under Language in the settings page. Auto follows the browser's language.
+
+## Privacy
+
+Only the `tabs` and `storage` permissions. No network requests, no analytics, nothing leaves your device. Read the full [privacy policy](PRIVACY.md).
 
 ## Browser support
 
-Chrome, Brave, Opera, Edge and other Chromium browsers, plus Firefox 115 and newer.
+Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers, plus Firefox 115 and newer.
 
 ## Install from this code
 
-**Chrome, Brave, Opera or Edge:** open `chrome://extensions`, turn on Developer mode, press **Load unpacked** and pick this folder.
+**Chrome, Edge, Brave, Opera or Vivaldi:** open `chrome://extensions`, turn on Developer mode, press **Load unpacked** and pick this folder.
 
 **Firefox:** open `about:debugging#/runtime/this-firefox`, press **Load Temporary Add-on** and pick `manifest.json`.
+
+## Development
+
+There is no build step: the folder loads unpacked as it is.
+
+```
+npm install
+npm run check   # type checks + 274 URL cases
+npm run lint    # web-ext lint
+npm run pack    # store zips in dist/
+```
+
+`npm run pack` writes `duplicate-tab-closer-2.0.0-chrome.zip` and `duplicate-tab-closer-2.0.0-firefox.zip` to `dist/`.
+
+See the [changelog](CHANGELOG.md) for what changed in each version.
 
 ## License
 
