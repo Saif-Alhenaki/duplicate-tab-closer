@@ -132,6 +132,7 @@ Size: quick
 Test:
 - Chrome: Playwright with Chromium and the unpacked extension loaded (--load-extension): open the "same" and "different" example pairs as real tabs, read the badge and getStatus, press Close duplicates and Undo, turn auto-close on and open an already-open page, press the shortcut. Screenshots of the popup and settings into dev/screens/test/.
 - Firefox: web-ext run with Firefox, the same short pass; the shortcut change in settings.
+- Auto-close guards from the review: the tab on screen is never closed (in any window); a tab opened in the background closes the older copy only after it has loaded; reopening a closed window with several tabs closes nothing; Undo after an auto-close does not loop; azure-style root hashes (example.com/#a vs /#b) stay apart.
 - He loads both zips himself and clicks through for a minute before uploading.
 Done when:
 - every "Done when" item of Phase 1 passes

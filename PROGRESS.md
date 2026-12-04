@@ -1,42 +1,31 @@
 # PROGRESS
 plan: PLAN.md
 phase: 1 — Version 2.0
-status: in-progress
+status: done
 tested: none
-untested: none
-brain: not yet
-updated: 2026-12-05 02:50
+untested: Phase 1
+brain: updated after Phase 1
+updated: 2026-12-05 03:05
 
 ## About
-- Duplicate Tab Closer: Chrome/Chromium + Firefox 115+ extension, MV3, plain JS with // @ts-check
+- Duplicate Tab Closer: Chrome/Chromium + Firefox 115.11+ extension, MV3, plain JS with // @ts-check
 - Node 26.13.0, npm 11.20.0 · Chrome 158, Edge 158, Firefox installed · Playwright chromium-1255 cached
 - Public repo, store items live (Chrome Web Store + Firefox add-on dupe-tab-closer)
 - github: https://github.com/Saif-Alhenaki/duplicate-tab-closer
 
 ## Steps
-- [x] 1.1 Add E folder to GitHub Desktop — listed there, marker made
-- [x] 1.2 Dev tooling — sonnet:medium · TS 7.0.2, web-ext 10.9, stage list ok
-- [x] 1.3 matcher.js — opus · all 274 cases pass
-- [x] 1.4 URL cases + check script — sonnet:high · 274 cases, 0.08 s
-- [x] 1.5 background.js rewrite — opus · tsc clean
-- [x] 1.6 i18n core — opus · 58 keys, Arabic six plural forms
-- [x] 1.7 Popup redesign + preview harness — sonnet:high · lead checked 19 shots, count moved to site line
-- [x] 1.8 Settings page — sonnet:high · lead checked shots, RTL and Firefox mode ok
-- [x] 1.9 Fresh-head review — opus:xhigh · 2 must + 11 should findings, all proven and fixed, 304 cases pass
-- [x] 1.10 Manifest 2.0.0, check + lint clean — opus · tsc clean, 304/304 cases, lint 0 errors + the 3 expected warnings
-- [x] 1.11 Docs: README, PRIVACY, CHANGELOG, STORE — sonnet:medium · Arabic checked, Firefox texts made full
-- [x] 1.12 Pack store zips — opus · dist/duplicate-tab-closer-2.0.0-chrome.zip and -firefox.zip (71 KB, same bytes): manifest.json, LICENSE, background.js, matcher.js, i18n.js, popup.html/css/js, options.html/css/js, icons/16/48/128, _locales/en and ar
-- [x] 1.13 Store + README screenshots — sonnet:medium · 4 store shots 1280x800 in assets/store, README picture light/dark/Arabic; lead fixed the zoomed help click
-- [ ] 1.14 Remove old Desktop copy — opus
 
 ## Done
 - v1.1.0 shipped before this plan
+- Phase 1 — Version 2.0: new matcher (304 URL cases), background rewrite with auto-close and Undo, popup groups list, settings page, Arabic RTL, Alt+Shift+D, review fixes, docs and store texts, store shots, zips in dist/ (71 KB: manifest, LICENSE, 6 scripts, popup and options pages, icons, _locales en/ar); old Desktop copy in the Recycle Bin and out of GitHub Desktop (untested)
 
 ## Parked
 
 ## Map
-- dev/shoot.mjs + dev/fake-api.js + dev/scenarios/ — preview screenshots with a fake extension API (npm run shots popup)
-- PLAN.md — the plan · CLAUDE.md — rules for every session and helper
+- dev/shoot.mjs + dev/fake-api.js + dev/scenarios/ — preview screenshots with a fake extension API (npm run shots popup · node dev/shoot.mjs store)
+- dev/store/ — frame pages for the store and README pictures → assets/store/, assets/popup.png
+- test/url-cases.json — the "same / different" address pairs (npm run check) · npm run pack → dist/ zips (ignored)
+- STORE.md — store texts and upload checklists · PLAN.md — the plan · CLAUDE.md — rules for every session and helper
 
 ## Decisions
 - Scripts load as plain scripts, not ES modules: Firefox 115 safe; Chrome service worker uses importScripts("matcher.js"), Firefox background lists matcher.js then background.js
@@ -61,4 +50,4 @@ updated: 2026-12-05 02:50
 ## Later
 
 ## Next
-Finish 1.1 → 1.2 and 1.4 in background while 1.3 is written
+Phase 1 is the plan's only phase → "test phase 1" (PLAN.md Test — Phase 1), then he uploads the two zips in dist/ with STORE.md · no app left open
