@@ -13,6 +13,7 @@ workers: [opus] = the main session (Opus 5.5, at whatever effort is set in Code)
 | 1 | Version 2.0 | live (code only), then headless: pack zips | Opus · xhigh | Accurate matching, duplicates list, undo, auto-close, shortcut, Arabic, settings page with help notes, store zips + store texts |
 | 2 | Real site icons | live (code only), then headless: pack zips | Opus · xhigh | Real site icons in the Chrome popup list instead of letter circles |
 | Test | Phases 1–2 | quick | — | The extension loaded in Chrome and Firefox and every feature tried |
+| 3 | Public repo polish | live (code only) | Opus · xhigh | A tidy public repo: contributing guide, issue forms, topics, a 2.0.0 release with the zips; working notes kept on this computer only |
 
 ## Vision
 The same small, private duplicate-tab tool, rebuilt as version 2.0: it never misses a real duplicate and never closes a different page. New: a list of duplicate groups in the popup, undo, optional auto-close, a keyboard shortcut, Arabic, and a simple settings page where every setting has a "?" note. Quality bar: feels like a polished store extension, zero network requests, no new permissions.
@@ -153,9 +154,24 @@ Test:
 Done when:
 - every "Done when" item of Phases 1–2 passes
 
+## Phase 3 — Public repo polish
+Goal: make the public GitHub repo look cared for and easy to contribute to, with no internal working notes in it.
+Mode: live — code only, no app
+Run on: Opus · xhigh
+Build:
+- [opus] Take the working notes out of the public repo but keep them on this computer: stop tracking PLAN.md, PROGRESS.md, LESSONS.md and STORE.md (git rm --cached, the files stay on disk), add the four names to .gitignore, and add one line to CLAUDE.md: these four files are local only in this public repo and are not synced through GitHub. No history rewrite and no force-push.
+- [sonnet:medium] CONTRIBUTING.md, short and friendly: how to report a missed or wrong match (the two addresses and what was expected); how to add a site rule in matcher.js together with a "same" or "different" pair in test/url-cases.json; npm install and npm run check before a pull request; the house rules in five lines (no new permissions, no network requests, every text in both _locales/en and _locales/ar, when unsure two addresses are different pages, small pull requests). Add two GitHub issue forms in .github/ISSUE_TEMPLATE: "Wrong or missed match" (address A, address B, expected same or different, browser and version) and "Bug report". Keep LF line endings.
+- [sonnet:medium] README, small edits only: a "Reuse the matcher" section (matcher.js is one standalone file with no browser APIs; matchKey(url) returns the page key; a short Node example that loads it the same way test/check-urls.mjs does — run the example before writing it down), a "Contributing" section that links CONTRIBUTING.md, and npm run e2e added to the Development list. Keep LF line endings.
+- [haiku:low] GitHub repo settings (gh if it is installed and signed in, else the GitHub API with the stored git credential, else computer use): description "Browser extension for Chrome and Firefox that finds and closes duplicate tabs. Site-aware matching, undo, auto-close, Arabic. No network requests."; website = the Chrome Web Store link from the README; topics: browser-extension, chrome-extension, firefox-addon, webextension, manifest-v3, tabs, duplicate-tabs, productivity, arabic.
+- [opus] Release, after everything above is pushed: tag v2.0.0 on main and create the GitHub Release "2.0.0" with the 2.0.0 text from CHANGELOG.md and the two zips already in dist/ attached exactly as they are (do not rebuild them: they are the tested ones he uploads to the stores).
+Done when:
+- The GitHub page shows the new description, the topics and a 2.0.0 release with both zips, and its file list has no PLAN.md, PROGRESS.md, LESSONS.md or STORE.md; the four files still exist in E:\Claude Workspace\duplicate-tab-closer.
+- The README shows "Reuse the matcher" and "Contributing", and npm run check still passes.
+
 ## Later
 - Sites to never touch (a list of sites the extension ignores).
 - Choose which copy to keep (most recently used / oldest / the one in this window).
 - Right-click menu: "Close copies of this tab".
 - Microsoft Edge Add-ons store (the same Chrome zip, free to publish).
 - Only this window mode.
+- Publish matcher.js as a small standalone library (npm) with its test cases, so other extensions can reuse it.
