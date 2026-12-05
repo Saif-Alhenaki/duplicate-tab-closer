@@ -142,8 +142,8 @@ Done when:
 - Installing the new Chrome zip over 1.1.0 shows no new permission prompt.
 - The Firefox zip has no "favicon" permission and Firefox lint shows no errors.
 
-## Test — Phases 1–2
-Run only when the user says so ("test phases 1-2").
+## Test — Phases 1–2 (done)
+Run only when the user says so ("test phases 1-2"). Done 2026-12-05: npm run e2e (dev/e2e/) — Chromium 44 pass, Firefox 42 pass; pressing the shortcut key is left to his hand check.
 Size: quick
 Test:
 - Chrome: Playwright with Chromium and the unpacked extension loaded (--load-extension): open the "same" and "different" example pairs as real tabs, read the badge and getStatus, press Close duplicates and Undo, turn auto-close on and open an already-open page, press the shortcut. Screenshots of the popup and settings into dev/screens/test/.

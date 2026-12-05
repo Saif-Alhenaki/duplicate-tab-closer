@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "DTC test helper",
+  "version": "1.0",
+  "description": "Dev only: lets the browser tests open, move and restore tabs. Never shipped.",
+  "permissions": ["tabs", "sessions"],
+  "background": {
+    "service_worker": "bg.js",
+    "scripts": ["bg.js"]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "dtc-test-helper@local.test",
+      "strict_min_version": "121.0"
+    }
+  }
+}

@@ -82,3 +82,37 @@ What this project taught. The boss moves the ones that help other projects into 
 - Do: fetch() the _favicon address for the page and for https://<something>.invalid/ (same size); identical bytes = no icon, show your own fallback; otherwise show the bytes through URL.createObjectURL. fetch works from extension pages, the answer has no Content-Type (blob type empty, img still decodes), the globe was 646 bytes at size 32 and every unknown page gave the same bytes; nothing leaves the device (the only request besides chrome-extension:// is the blob:)
 - How it was checked: playwright-core with channel "chromium" (the cached bundled Chromium, headless) and --load-extension of the staged package; a local server served one page with a link rel=icon PNG and one without; after 3 s the popup opened as a tab showed the PNG for the first and the letter for the second. Branded Chrome refuses --load-extension, the bundled Chromium does not
 - Status: proven · From: duplicate-tab-closer, Phase 2, 2026-12-05 → brain
+
+### Firefox extension pages under WebDriver BiDi: start Firefox with MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1, then ask the page itself
+- Find: Navigation to moz-extension is not allowed in this context, System access is required, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS, browsingContext.activate privileged scope, puppeteer firefox installExtension, newPage hangs, browser.close hangs, moz-extension page about:blank
+- When: puppeteer-core 26 driving the installed Firefox 161 over WebDriver BiDi, an unpacked add-on installed with browser.installExtension(dir) (temporary, unsigned is fine)
+- Problem: BiDi refuses to navigate to or run code in moz-extension:// pages; with the variable set it runs code there but never reports their navigations (page.url() stays about:blank, goto times out), newPage() after such a navigation stalls about 3 minutes, bringToFront is refused for extension tabs, and browser.close() can hang
+- Do: launch with env MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1; never call newPage() (it stalled 3 to 6 minutes, before or after an extension page): open extra tabs with tabs.create from an extension page and pick them out of browser.pages(); goto(url, { timeout: 1500 }) and ignore the rejection, then poll page.evaluate(() => location.href + document.readyState); reload with evaluate(location.reload); bring a tab forward with tabs.update(id, { active: true }) from an extension page (tabs.getCurrent gives the id); close with a 10 s race and then browser.process().kill(); swallow unhandled rejections from the dangling navigations
+- Status: proven · From: duplicate-tab-closer, Test 1–2, 2026-12-05 → brain
+
+### Browser tests of a tab extension: a local fake-web proxy plus a dev-only helper extension
+- Find: extension end-to-end test, real site urls without network, youtube gmail docs fake pages, proxy CONNECT self-signed certificate, HttpsUpgrades, https_first, sessions.restore from a test, restore closed window, playwright load-extension, two extensions
+- When: testing a tab-matching or tab-closing extension in Chromium (playwright-core) and Firefox (puppeteer-core) with real-looking addresses
+- Do: run an HTTP proxy on 127.0.0.1 that answers every address with a small page (title = host + path, optional icon, optional per-address delay to keep a tab loading) and answers CONNECT by wrapping the socket in a TLSSocket with a throwaway openssl certificate (Git for Windows ships openssl). Chromium: --proxy-server, --ignore-certificate-errors, --disable-features=HttpsUpgrades so http stays http. Firefox: network.proxy.type 1 with http and ssl on the proxy, dom.security.https_first false, acceptInsecureCerts. Load a second dev-only extension with tabs and sessions permissions and drive tabs, windows and sessions.restore from its page; talk to the real extension only from its own page (popup.html open as a tab), because it ignores other senders
+- Status: proven · From: duplicate-tab-closer, Test 1–2, 2026-12-05 → brain
+
+### Playwright persistent context: open the control pages before the test windows, or they land in a test window
+- Find: Target page, context or browser has been closed, newPage opens in wrong window, page closed by test cleanup, launchPersistentContext newPage window
+- When: playwright-core, Chromium persistent context, the test makes its own windows through an extension
+- Problem: newPage() puts the tab in the last focused window, so the settings page opened later sat in the test window and the test's own cleanup closed it
+- Do: open every extension page the test drives right after launch, in the first window; later tabs only through the extension API with a windowId
+- Status: proven · From: duplicate-tab-closer, Test 1–2, 2026-12-05 → brain
+
+### Help notes that open on :focus-visible: test them with real Tab presses in the tab on screen
+- Find: tooltip does not show on focus in test, focus-visible, element.focus() no tooltip, page.focus, keyboard focus help note, background tab focus
+- When: a note shown when node.matches(":focus-visible") on focus, tested with Playwright or puppeteer
+- Problem: page.focus() is a script focus: Firefox does not match :focus-visible for it, and a tab that is not on screen gets no focus at all, so the test failed while real keyboard use works
+- Do: make the page's tab the active one, blur, then press Tab until the button has focus; hover is fine as a mouse move
+- Status: proven · From: duplicate-tab-closer, Test 1–2, 2026-12-05 → brain
+
+### Automation key presses never reach an extension's command shortcut: leave the key itself to a hand check
+- Find: Alt+Shift+D does nothing in test, commands.onCommand not fired, keyboard.press browser shortcut, CDP Input.dispatchKeyEvent accelerator, BiDi input.performActions shortcut
+- When: Playwright (Chromium) and puppeteer (Firefox BiDi) pressing an extension's suggested_key
+- Problem: the driver's key events go to the page only; the browser's own shortcut keys never see them, in both browsers
+- Do: test what can be tested (commands.getAll shows the key, the Firefox recorder changes it with commands.update, Chrome's Change button opens chrome://extensions/shortcuts) and list pressing the key in the hand check
+- Status: proven · From: duplicate-tab-closer, Test 1–2, 2026-12-05 → brain

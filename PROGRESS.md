@@ -1,10 +1,10 @@
 # PROGRESS
 plan: PLAN.md
-phase: 2 — Real site icons
+phase: Test — Phases 1–2 (quick)
 status: done
-tested: none
-untested: Phases 1–2
-brain: updated after Phase 2
+tested: Phases 1–2
+untested: none
+brain: updated after Test 1–2
 updated: 2026-12-05 13:30
 
 ## About
@@ -14,12 +14,19 @@ updated: 2026-12-05 13:30
 - github: https://github.com/Saif-Alhenaki/duplicate-tab-closer
 
 ## Steps
+- [x] T.1 Build clean: npm run check, lint, pack — opus · 304/304, lint 0 errors (3 known warnings), 2 zips
+- [x] T.2 Fake web proxy (dev/e2e) so test tabs never touch the real sites — opus · proxy + self-signed cert
+- [x] T.3 Chrome pass: Chromium 1255 + unpacked Chrome package — opus · 44 pass, 1 note (shortcut key)
+- [x] T.4 Firefox pass: Firefox 161 + Firefox package — opus · 42 pass, 1 note (shortcut key)
+- [x] T.5 Auto-close guards from the review — opus · all 7 guards pass in both
+- [x] T.6 Fix what broke, then wrap up — opus · nothing in the extension broke; test kit sped up (Firefox 8 → 2.5 min)
 
 ## Done
 - v1.1.0 shipped before this plan
 - Phase 1 — Version 2.0: new matcher (304 URL cases), background rewrite with auto-close and Undo, popup groups list, settings page, Arabic RTL, Alt+Shift+D, review fixes, docs and store texts, store shots, zips in dist/ (71 KB: manifest, LICENSE, 6 scripts, popup and options pages, icons, _locales en/ar); old Desktop copy in the Recycle Bin and out of GitHub Desktop (untested)
 - Phase 2 — Real site icons: Chrome popup icons from the browser's icon store ("favicon" permission, no new prompt), separate Chrome and Firefox packages, docs and store texts, re-shot popup, store and README pictures (untested)
   - Chrome zip 72.5 KB, 20 entries, permissions tabs, storage, favicon · Firefox zip 72.5 KB, same 20 entries, permissions tabs, storage · entries: manifest.json, LICENSE, background.js, i18n.js, matcher.js, options.css/html/js, popup.css/html/js, icons/icon16, 48, 128.png, _locales/en and ar messages.json
+- Test — Phases 1–2 (quick): npm run e2e in Chromium 1255 (44 pass) and Firefox 161 (42 pass), no product bug found; shots in dev/screens/test/; pressing Alt+Shift+D left to his hand check
 
 ## Parked
 
@@ -28,6 +35,7 @@ updated: 2026-12-05 13:30
 - dev/store/ — frame pages for the store and README pictures → assets/store/, assets/popup.png
 - test/url-cases.json — the "same / different" address pairs (npm run check) · npm run pack → dist/package-chrome, dist/package-firefox and the two zips (ignored) · npm run lint lints dist/package-firefox
 - dev/icons/ — SVG test icons the preview server answers /_favicon/ with (globe.svg = no icon); fake-api.js with firefox: true has no icon store
+- dev/e2e/ — browser test: run.mjs (Chromium via playwright-core, Firefox via puppeteer-core), suite.mjs (the checks), fake-web.mjs (proxy that answers every address locally), helper-ext/ (dev-only tabs + sessions helper) · npm run e2e [-- chrome|firefox] → dev/screens/test/, dist/e2e/results-*.json
 - STORE.md — store texts and upload checklists · PLAN.md — the plan · CLAUDE.md — rules for every session and helper
 
 ## Decisions
@@ -54,8 +62,11 @@ updated: 2026-12-05 13:30
 - Version stays 2.0.0 (not uploaded yet): the icons go into the 2.0.0 changelog and store texts
 - Packages: dist/package-chrome keeps the root manifest byte for byte; dist/package-firefox gets it rewritten without "favicon"; npm run lint lints dist/package-firefox; the old dist/package folder is removed by pack
 - CLAUDE.md permission rule now names "favicon" (Chrome package only) as the one exception
+- Test: Firefox driven by puppeteer-core 26 over WebDriver BiDi instead of web-ext run (web-ext gives no way to drive the browser); puppeteer-core added as a dev dependency, never shipped
+- Test: the shortcut KEY can't be pressed by either driver (their key events reach the page only); the shortcut's setup, Firefox recording and Reset, and Chrome's Change button were tested
+- Test: a 2–3 tab window restored from history may still auto-close older copies elsewhere (only 4+ tabs within 1 s count as a burst) — by design, as the plan's guard says
 
 ## Later
 
 ## Next
-Plan's phases are done → "test phases 1-2" (PLAN.md Test — Phases 1–2), then he uploads the two zips in dist/ with STORE.md · no app left open
+All phases tested → he loads both zips for a minute (press Alt+Shift+D once in each browser), then uploads them with STORE.md · no app left open
