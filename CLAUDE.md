@@ -11,4 +11,5 @@ Helpers (subagents): skip the line above. Follow your brief and the rules below.
 - Every text a user sees goes through t() and exists in _locales/en and _locales/ar; nothing hard-coded
 - Change files with small edits, never rewrite a whole existing file; keep LF line endings
 - The repo is public: never commit secrets, node_modules, dist, zips or the two old v1.0 copy folders
+- PLAN.md, PROGRESS.md, LESSONS.md and STORE.md are local only in this public repo: ignored by git and not synced through GitHub
 - Git: commit messages and pull requests never include Co-Authored-By, Claude-Session or "Generated with Claude Code" lines (the owner's rule).

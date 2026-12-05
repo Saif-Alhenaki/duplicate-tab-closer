@@ -2,6 +2,12 @@
 /duplicate-tab-closer/
 /duplicate-tab-closer 1/
 
+# Working notes, kept on this computer only (not synced through GitHub)
+/PLAN.md
+/PROGRESS.md
+/LESSONS.md
+/STORE.md
+
 *.zip
 *.log
 node_modules/
