@@ -1,11 +1,11 @@
 # PROGRESS
 plan: PLAN.md
-phase: 1 — Version 2.0
-status: done
+phase: 2 — Real site icons
+status: in-progress
 tested: none
 untested: Phase 1
 brain: updated after Phase 1
-updated: 2026-12-05 03:05
+updated: 2026-12-05 12:00
 
 ## About
 - Duplicate Tab Closer: Chrome/Chromium + Firefox 115.11+ extension, MV3, plain JS with // @ts-check
@@ -14,6 +14,11 @@ updated: 2026-12-05 03:05
 - github: https://github.com/Saif-Alhenaki/duplicate-tab-closer
 
 ## Steps
+- [x] 2.1 favicon permission + popup icons from Chrome's icon store — opus · real Chromium: icon shown, globe → letter
+- [x] 2.2 pack.mjs: Chrome and Firefox packages, Firefox lint — opus · lint 0 errors, 3 known warnings
+- [x] 2.3 PRIVACY, STORE, README, CHANGELOG: favicon notes — sonnet:medium · checked, Arabic lines polished
+- [~] 2.4 Real-icon popup, store and README shots — sonnet:medium (can wait)
+- [ ] 2.5 check, lint, pack; zip lists — opus
 
 ## Done
 - v1.1.0 shipped before this plan
@@ -46,6 +51,12 @@ updated: 2026-12-05 03:05
 - Matcher review fixes: trk, share_id, share_source and share_from are no longer global tracking (real ids on some sites; LinkedIn and Reddit rules still drop them) → 67 names, docs say 60+; Google search also keeps hl, gl, lr, cr, safe, num, filter, nfpr, ibp, uule, tbo and as_*; file:// hosts keep www. and m.
 - Firefox strict_min_version 115.11: Firefox 115.0–115.10 can't load a background with both service_worker and scripts (bug 1860304, fixed in 121 and ESR 115.11); docs say 115.11
 - Undo: a window that is gone gets a new window; a Firefox container tab comes back in its container, or in the default one if Firefox refuses (no cookies permission)
+
+- Phase 2 checked in Chromium 1255 (playwright, unpacked Chrome package): getPermissionWarningsByManifest gives only "Read your browsing history" for tabs+storage and for tabs+storage+favicon (favicon alone: "Read the icons of the websites you visit") → no new prompt on update
+- Site icons (Chromium): the popup fetches /_favicon/?pageUrl=&size=32 and compares the bytes with the store's answer for https://duplicate-tab-closer.invalid/ (the grey globe, 646 bytes); same → data: icon if the tab has one, else the letter circle; a real icon shows from a blob: address; the icon place stays empty while the local store answers; Firefox is told apart by runtime.getBrowserInfo
+- Version stays 2.0.0 (not uploaded yet): the icons go into the 2.0.0 changelog and store texts
+- Packages: dist/package-chrome keeps the root manifest byte for byte; dist/package-firefox gets it rewritten without "favicon"; npm run lint lints dist/package-firefox; the old dist/package folder is removed by pack
+- CLAUDE.md permission rule now names "favicon" (Chrome package only) as the one exception
 
 ## Later
 

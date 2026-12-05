@@ -601,6 +601,8 @@ if (typeof importScripts === "function") importScripts("matcher.js");
           key: g.key,
           title: top.title || top.pendingUrl || top.url || "",
           favIconUrl: localIcon(top.favIconUrl),
+          // the popup asks Chrome's own icon store for this page's icon (Chromium only)
+          pageUrl: top.url || top.pendingUrl || "",
           host: hostOf(top),
           tabs: g.tabs.map((t) => ({ id: t.id, title: t.title || "", windowId: t.windowId, pinned: !!t.pinned })),
         };

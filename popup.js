@@ -7,7 +7,7 @@
   const api = typeof browser !== "undefined" ? browser : chrome;
 
   /** @typedef {{ id: number, title: string, windowId: number, pinned: boolean }} TabInfo */
-  /** @typedef {{ key: string, title: string, favIconUrl: string, host: string, tabs: TabInfo[] }} Group */
+  /** @typedef {{ key: string, title: string, favIconUrl: string, pageUrl: string, host: string, tabs: TabInfo[] }} Group */
   /** @typedef {{ count: number, autoClose: boolean, undoCount: number, groups: Group[] }} Status */
   /** @typedef {{ kind: "closed" | "reopened", n: number }} Bar */
 
@@ -90,6 +90,7 @@
         key: String(g.key),
         title: typeof g.title === "string" ? g.title : "",
         favIconUrl: typeof g.favIconUrl === "string" ? g.favIconUrl : "",
+        pageUrl: typeof g.pageUrl === "string" ? g.pageUrl : "",
         host: typeof g.host === "string" ? g.host : "",
         tabs: g.tabs,
       });
@@ -144,23 +145,140 @@
     return circle;
   }
 
+  // ---------------------------------------------------------------------------
+  // Site icons
+  //
+  // Chrome and other Chromium browsers: the icon comes from the browser's own
+  // icon store through the "favicon" permission, at a local extension address
+  // (/_favicon/?pageUrl=...&size=32) — never a network request. For a page it
+  // holds no icon for, the store answers with its grey globe; that answer is
+  // spotted by comparing it with the answer for an address nobody has visited,
+  // and the letter circle is shown instead.
+  // Firefox has no icon store (its package has no "favicon" permission): only
+  // icons the browser already holds as data: images are shown there.
+
+  const ICON_SIZE = 32; // twice the shown 16 px, for sharp icons
+  const NO_ICON_PAGE = "https://duplicate-tab-closer.invalid/";
+
+  const hasIconStore = (() => {
+    try {
+      if ("getBrowserInfo" in api.runtime) return false; // Firefox
+      const permissions = /** @type {string[]} */ (api.runtime.getManifest().permissions || []);
+      return permissions.includes("favicon");
+    } catch {
+      return false;
+    }
+  })();
+
+  /** @type {Map<string, Promise<string>>} page address → a blob: address of its icon, or "" when the store has none */
+  const storeIcons = new Map();
+  /** @type {Promise<Uint8Array | null> | null} the store's answer for a page it holds no icon for */
+  let noIcon = null;
+  /** @type {Promise<void>[]} icons of the last drawing still on their way */
+  let iconJobs = [];
+
+  /**
+   * The icon store's answer for a page; null when it did not answer.
+   * @param {string} pageUrl
+   * @returns {Promise<Blob | null>}
+   */
+  async function fetchStoreIcon(pageUrl) {
+    try {
+      const url = new URL(api.runtime.getURL("/_favicon/"), location.href);
+      url.searchParams.set("pageUrl", pageUrl);
+      url.searchParams.set("size", String(ICON_SIZE));
+      const r = await fetch(url.href);
+      if (!r.ok) return null;
+      const blob = await r.blob();
+      return blob.size > 0 ? blob : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** @param {Blob} blob */
+  async function bytesOf(blob) {
+    return new Uint8Array(await blob.arrayBuffer());
+  }
+
+  /**
+   * @param {Uint8Array} a
+   * @param {Uint8Array} b
+   */
+  function sameBytes(a, b) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+
+  /**
+   * A page's icon from the browser's icon store, as an address an <img> can show;
+   * "" when the store holds none (or did not answer). Asked once per page while the popup is open.
+   * @param {string} pageUrl
+   * @returns {Promise<string>}
+   */
+  function storeIcon(pageUrl) {
+    let found = storeIcons.get(pageUrl);
+    if (!found) {
+      found = (async () => {
+        if (!noIcon) noIcon = fetchStoreIcon(NO_ICON_PAGE).then((b) => (b ? bytesOf(b) : null));
+        const [blob, globe] = await Promise.all([fetchStoreIcon(pageUrl), noIcon]);
+        // without the globe to compare with, a real icon can't be told from it: letter circle
+        if (!blob || !globe || sameBytes(await bytesOf(blob), globe)) return "";
+        return URL.createObjectURL(blob);
+      })().catch(() => "");
+      storeIcons.set(pageUrl, found);
+    }
+    return found;
+  }
+
+  /**
+   * Puts a picture into the icon place, or the letter circle when there is none
+   * or it fails to load. Settles once the picture has loaded or failed.
+   * @param {HTMLElement} wrap
+   * @param {string} src
+   * @param {string} host
+   * @returns {Promise<void>}
+   */
+  function showIcon(wrap, src, host) {
+    if (!src) {
+      wrap.replaceChildren(makeLetter(host));
+      return Promise.resolve();
+    }
+    const img = document.createElement("img");
+    img.className = "fav";
+    img.width = 16;
+    img.height = 16;
+    img.alt = "";
+    /** @type {Promise<void>} */
+    const settled = new Promise((resolve) => {
+      img.addEventListener("load", () => resolve(), { once: true });
+      img.addEventListener(
+        "error",
+        () => {
+          img.replaceWith(makeLetter(host));
+          resolve();
+        },
+        { once: true },
+      );
+    });
+    img.src = src;
+    wrap.replaceChildren(img);
+    return settled;
+  }
+
   /** @param {Group} g */
   function makeIcon(g) {
     const wrap = document.createElement("span");
     wrap.className = "icon";
     wrap.setAttribute("aria-hidden", "true");
-    // Only an icon the browser already holds is shown; anything else would be a network request.
-    if (g.favIconUrl.startsWith("data:image/")) {
-      const img = document.createElement("img");
-      img.className = "fav";
-      img.width = 16;
-      img.height = 16;
-      img.alt = "";
-      img.addEventListener("error", () => img.replaceWith(makeLetter(g.host)), { once: true });
-      img.src = g.favIconUrl;
-      wrap.append(img);
+    // An icon the browser already holds as a data: image; loading a site's icon address would be a network request.
+    const held = g.favIconUrl.startsWith("data:image/") ? g.favIconUrl : "";
+    if (hasIconStore && g.pageUrl) {
+      // the place stays empty (same size) for the moment the local store takes to answer
+      iconJobs.push(storeIcon(g.pageUrl).then((src) => showIcon(wrap, src || held, g.host)));
     } else {
-      wrap.append(makeLetter(g.host));
+      iconJobs.push(showIcon(wrap, held, g.host));
     }
     return wrap;
   }
@@ -241,6 +359,7 @@
     if (failed) el.error.textContent = t("errorNoConnection");
     el.empty.hidden = failed || groups.length > 0;
     el.groups.hidden = failed || groups.length === 0;
+    iconJobs = [];
     if (!el.groups.hidden) {
       const scroll = el.list.scrollTop;
       el.list.replaceChildren(...groups.map(makeRow));
@@ -391,6 +510,8 @@
       state.error = true;
       render();
     })
+    // "ready" (used by the preview screenshots) waits for the icons, at most 1.5 s
+    .then(() => Promise.race([Promise.allSettled(iconJobs), new Promise((done) => setTimeout(done, 1500))]))
     .finally(() => {
       document.body.dataset.ready = "1";
     });

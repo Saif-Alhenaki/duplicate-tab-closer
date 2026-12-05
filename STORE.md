@@ -24,6 +24,7 @@ Duplicate Tab Closer finds the pages you have open more than once and closes the
 - Keyboard shortcut: Alt+Shift+D
 - A settings page, with Arabic (right to left) as a language
 - More accurate matching
+- Real site icons in the popup list
 
 **How it works**
 
@@ -39,7 +40,7 @@ Duplicate Tab Closer finds the pages you have open more than once and closes the
 
 - Auto-close is off by default, and never closes the tab on screen in any window, pinned tabs, tabs playing sound or Firefox container tabs
 - No network requests, no analytics, no ads. Nothing leaves your device.
-- Only the tabs and storage permissions
+- Only the tabs, storage and favicon permissions (favicon shows site icons from the browser's own icon store; nothing is downloaded)
 
 Works in Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers. Source code: https://github.com/Saif-Alhenaki/duplicate-tab-closer
 
@@ -55,6 +56,7 @@ Works in Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers. Source
 - اختصار لوحة المفاتيح: Alt+Shift+D
 - صفحة إعدادات، وواجهة عربية كاملة من اليمين إلى اليسار
 - مطابقة أدق
+- أيقونات المواقع الحقيقية في قائمة المكررات
 
 **طريقة العمل**
 
@@ -70,7 +72,7 @@ Works in Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers. Source
 
 - الإغلاق التلقائي متوقف افتراضيًا، ولا يغلق أبدًا علامة التبويب المعروضة في أي نافذة، ولا علامات التبويب المثبّتة، ولا التي يصدر منها صوت، ولا علامات التبويب داخل حاويات Firefox
 - لا طلبات شبكة، ولا تحليلات، ولا إعلانات. لا يغادر جهازك أي شيء.
-- يطلب صلاحيتَي علامات التبويب والتخزين فقط
+- يطلب صلاحيات علامات التبويب والتخزين وأيقونات المواقع (favicon) فقط؛ تُقرأ الأيقونات من مخزن المتصفح نفسه ولا يُنزَّل شيء
 
 يعمل في Chrome وEdge وBrave وOpera وVivaldi وغيرها من متصفحات Chromium. الشيفرة المصدرية: https://github.com/Saif-Alhenaki/duplicate-tab-closer
 
@@ -156,6 +158,7 @@ Works in Firefox 115.11 and newer. Source code: https://github.com/Saif-Alhenaki
 - Keyboard shortcut Alt+Shift+D
 - Settings page and full Arabic interface
 - More accurate matching: encoded addresses, YouTube, Google Docs, Amazon and more
+- Real site icons in the popup list (Chrome and other Chromium browsers)
 
 ## العربية
 
@@ -165,6 +168,7 @@ Works in Firefox 115.11 and newer. Source code: https://github.com/Saif-Alhenaki
 - اختصار لوحة المفاتيح Alt+Shift+D
 - صفحة إعدادات وواجهة عربية كاملة
 - مطابقة أدق: العناوين المرمّزة، وYouTube، ومستندات Google، وAmazon وغيرها
+- أيقونات المواقع الحقيقية في قائمة المكررات (في Chrome وغيره من متصفحات Chromium)
 
 # Chrome: single purpose and permissions
 
@@ -178,6 +182,7 @@ Find duplicate tabs and close the extra copies.
 | --- | --- |
 | tabs | Reads the address, title, pinned state and sound state of open tabs to find duplicates, and closes or reopens tabs when the user asks (or when the user turns on auto-close). |
 | storage | Keeps the user's settings, the last-used time of each tab (so the most recently used copy stays) and the undo list of the last close. |
+| favicon | Shows each duplicate group's site icon in the popup list, read from the browser's own local icon store through the _favicon address. Nothing is downloaded or sent. |
 
 ## Remote code
 

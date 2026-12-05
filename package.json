@@ -6,7 +6,7 @@
   "description": "Finds duplicate tabs and closes the older copies.",
   "scripts": {
     "check": "tsc -p . && node test/check-urls.mjs",
-    "lint": "node scripts/pack.mjs --stage-only && web-ext lint --source-dir dist/package",
+    "lint": "node scripts/pack.mjs --stage-only && web-ext lint --source-dir dist/package-firefox",
     "pack": "node scripts/pack.mjs",
     "shots": "node dev/shoot.mjs"
   },

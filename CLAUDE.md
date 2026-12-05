@@ -6,7 +6,7 @@ Helpers (subagents): skip the line above. Follow your brief and the rules below.
 - No build step: the root folder loads unpacked as it is. Shipped files: manifest.json, *.js, *.html, *.css, icons/, _locales/, LICENSE
 - Scripts are plain scripts (no import/export): matcher.js and i18n.js share globals on purpose; every other file keeps its code inside one block or IIFE so names never clash
 - Checks: npm run check (tsc --noEmit + the URL cases in test/), npm run lint (web-ext lint), npm run pack (store zips into dist/)
-- Never add a permission, host permission, network request, remote code or analytics; never change the Firefox id or the extension name
+- Never add a permission, host permission, network request, remote code or analytics (the one exception: "favicon", Chrome package only, from Phase 2 of the plan); never change the Firefox id or the extension name
 - When unsure whether two addresses are the same page, treat them as different
 - Every text a user sees goes through t() and exists in _locales/en and _locales/ar; nothing hard-coded
 - Change files with small edits, never rewrite a whole existing file; keep LF line endings

@@ -6,7 +6,7 @@ Duplicate Tab Closer is built to respect your privacy. This policy covers versio
 
 ## What the extension reads
 
-To detect duplicate tabs, the extension reads the URLs, titles, pinned state and sound state of your open tabs locally inside your browser. This happens only while the extension is running and only on your own device. Site icons are shown only when the browser already holds them; the extension never downloads one.
+To detect duplicate tabs, the extension reads the URLs, titles, pinned state and sound state of your open tabs locally inside your browser. This happens only while the extension is running and only on your own device. In Chrome and other Chromium browsers, site icons come from the browser's own local icon store (the `favicon` permission); in Firefox only icons the browser already holds are shown. The extension never downloads an icon.
 
 ## What the extension stores
 
@@ -27,6 +27,7 @@ To detect duplicate tabs, the extension reads the URLs, titles, pinned state and
 
 - `tabs` — to read tab URLs, titles and pinned state so duplicates can be detected, and to close and reopen tabs when you ask (or when auto-close is on).
 - `storage` — to keep your settings, the last-used time of each tab (so the most recently used duplicate is kept) and the undo list.
+- `favicon` (Chrome and other Chromium browsers only) — to show each site's icon in the popup list, read from the browser's own local icon store; nothing is downloaded.
 
 ## Contact
 

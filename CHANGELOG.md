@@ -6,6 +6,7 @@
 
 - Undo for every close (button, shortcut or auto-close), for the rest of the browser session.
 - Popup list of duplicate groups, with jump to tab and **Close copies** per row.
+- Real site icons in the popup list in Chrome and other Chromium browsers, read from the browser's own icon store (new `favicon` permission, Chrome only; no new prompt, nothing downloaded).
 - Auto-close setting (off by default, also for people updating from 1.1.0). It never closes the tab on screen, pinned tabs, tabs playing sound or Firefox container tabs, and stays quiet while the browser restores tabs.
 - Keyboard shortcut **Close duplicates**, Alt+Shift+D by default.
 - Settings page: auto-close, count on the icon, shortcut and language.

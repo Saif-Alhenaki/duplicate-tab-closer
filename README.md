@@ -56,7 +56,7 @@ Choose **Auto**, **English** or **العربية** under Language in the setting
 
 ## Privacy
 
-Only the `tabs` and `storage` permissions. No network requests, no analytics, nothing leaves your device. Read the full [privacy policy](PRIVACY.md).
+Only the `tabs` and `storage` permissions, plus `favicon` in Chrome and other Chromium browsers (site icons from the browser's own icon store; nothing is downloaded). No network requests, no analytics, nothing leaves your device. Read the full [privacy policy](PRIVACY.md).
 
 ## Browser support
 
