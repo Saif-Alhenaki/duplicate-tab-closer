@@ -77,11 +77,36 @@ npm install
 npm run check   # type checks + 300+ URL cases
 npm run lint    # web-ext lint
 npm run pack    # store zips in dist/
+npm run e2e     # browser test in Chromium and Firefox (see dev/e2e/run.mjs)
 ```
 
 `npm run pack` writes `duplicate-tab-closer-2.0.0-chrome.zip` and `duplicate-tab-closer-2.0.0-firefox.zip` to `dist/`.
 
 See the [changelog](CHANGELOG.md) for what changed in each version.
+
+## Reuse the matcher
+
+`matcher.js` is one standalone file with no browser APIs, so other extensions and scripts can use the same matching. `matchKey(url)` returns the page key: two addresses are the same page exactly when their keys are equal. It is a plain script (no `export`), so in Node load it the way `test/check-urls.mjs` does:
+
+```js
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const sandbox = vm.createContext({ URL, URLSearchParams, TextEncoder, TextDecoder });
+vm.runInContext(readFileSync('matcher.js', 'utf8'), sandbox);
+const { matchKey } = sandbox;
+
+const same = (a, b) => matchKey(a) === matchKey(b);
+console.log(same('https://www.youtube.com/watch?v=M7lc1UVf-VE&t=42s', 'https://youtu.be/M7lc1UVf-VE?si=abc')); // true
+console.log(same('https://example.com/news?utm_source=mail', 'http://example.com/news/'));                    // true
+console.log(same('https://mail.google.com/mail/u/0/#inbox', 'https://mail.google.com/mail/u/0/#sent'));        // false
+```
+
+In an extension, load `matcher.js` before your own script (or `importScripts("matcher.js")` in a service worker) and call `matchKey` directly. The site rules are one table, `SITE_RULES`, in the same file.
+
+## Contributing
+
+Missed or wrong matches, bug reports and new site rules are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report a match and how to add a site rule with its test pairs.
 
 ## License
 
