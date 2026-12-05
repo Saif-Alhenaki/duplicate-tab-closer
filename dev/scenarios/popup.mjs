@@ -16,6 +16,7 @@ function group(n, title, host, copies, favIconUrl = "", pinned = false) {
     title,
     favIconUrl,
     host,
+    pageUrl: host ? "https://" + host + "/page-" + n : "",
     tabs: Array.from({ length: copies }, (_, i) => ({
       id: nextTab++,
       title,
@@ -86,6 +87,15 @@ for (const colorScheme of schemes) {
     name: `popup-en-autoclose-${colorScheme}`,
     colorScheme,
     fake: { status: status(pick(3), { autoClose: true }) },
+  });
+}
+// Firefox: no icon store, so only data: icons and letter circles
+for (const n of [3, 20]) {
+  scenarios.push({
+    ...common,
+    name: `popup-en-${n}-firefox-light`,
+    colorScheme: "light",
+    fake: { storage: {}, status: status(pick(n)), firefox: true },
   });
 }
 scenarios.push({

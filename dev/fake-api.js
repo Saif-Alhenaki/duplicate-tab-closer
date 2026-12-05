@@ -8,13 +8,17 @@
  *   uiLanguage   what i18n.getUILanguage() returns (default "en")
  *   shortcut     the shortcut commands.getAll() reports (default "Alt+Shift+D"; null = none)
  *   firefox      true: also offer commands.update / reset / openShortcutSettings
- *                and assign the same object to globalThis.browser
+ *                and assign the same object to globalThis.browser; also no "favicon"
+ *                permission in getManifest() and runtime.getBrowserInfo exists (Firefox look)
  *   fail         "throw": sendMessage rejects; "error": it answers { error }
  *
  *   named        { name: config }: a frame loaded with ?fake=name uses that config instead
  *                (for pages that show several frames with different languages and themes)
  *   dark         true: unwrap the prefers-color-scheme: dark rules so this page renders dark
  *                whatever the browser prefers (used by frames inside the store pictures)
+ *
+ * Without firefox, getManifest() reports the "favicon" permission, so the popup asks for icons at
+ * getURL("/_favicon/") (a path on the local preview server, see dev/shoot.mjs).
  *
  * It records for tests: globalThis.__SENT__ (every runtime message) and
  * globalThis.__CALLS__ (other calls: { call, args }).
@@ -147,7 +151,10 @@
       async openOptionsPage() {
         record("runtime.openOptionsPage");
       },
-      getManifest: () => ({ version: "2.0.0" }),
+      getManifest: () => ({
+        version: "2.0.0",
+        permissions: cfg.firefox ? ["tabs", "storage"] : ["tabs", "storage", "favicon"],
+      }),
     },
     storage: {
       sync: makeArea("sync"),
@@ -163,6 +170,8 @@
       },
     },
   };
+
+  if (cfg.firefox) fake.runtime.getBrowserInfo = async () => ({ name: "Firefox", version: "115.11" });
 
   if (cfg.dark) {
     const forceDark = () => {

@@ -8,6 +8,11 @@
 // (see dev/fake-api.js). action is optional: async (page) => {} run after the page is ready and before the
 // screenshot (e.g. click a button to open a note). Optional too: scale (device scale factor, default 2) and
 // copyTo (a project-relative path the finished PNG is copied to). Uses the installed Chrome through playwright-core; downloads nothing.
+//
+// The server also plays Chrome's icon store: GET /_favicon/?pageUrl=...&size=... answers with an SVG from
+// dev/icons/ chosen by the page's host (see ICONS), or with dev/icons/globe.svg (the "no icon" answer),
+// always with status 200. The request checker accepts the server origin, data: and blob: addresses
+// (the popup shows store icons from blob: URLs); anything else fails the shot.
 
 import { createServer } from "node:http";
 import { readFile, mkdir, copyFile } from "node:fs/promises";
@@ -31,6 +36,28 @@ const MIME = {
   ".ico": "image/x-icon",
 };
 
+/** host (without a leading www.) to its icon file in dev/icons/; any other host gets globe.svg */
+const ICONS = {
+  "youtube.com": "youtube.svg",
+  "mail.google.com": "gmail.svg",
+  "github.com": "github.svg",
+  "docs.google.com": "docs.svg",
+  "amazon.com": "amazon.svg",
+  "reddit.com": "reddit.svg",
+  "stackoverflow.com": "stackoverflow.svg",
+  "ar.wikipedia.org": "wikipedia.svg",
+  "en.wikipedia.org": "wikipedia.svg",
+};
+
+/** The icon file for a ?pageUrl= value. */
+function iconFor(pageUrl) {
+  let host = "";
+  try {
+    host = new URL(pageUrl ?? "").hostname.replace(/^www\./, "");
+  } catch {}
+  return join(devDir, "icons", Object.hasOwn(ICONS, host) ? ICONS[host] : "globe.svg");
+}
+
 /** A tiny read-only static server for the project root, on 127.0.0.1. */
 function startServer() {
   const server = createServer(async (req, res) => {
@@ -39,7 +66,14 @@ function startServer() {
         res.writeHead(405).end();
         return;
       }
-      const pathname = decodeURIComponent(new URL(req.url ?? "/", "http://127.0.0.1").pathname);
+      const reqUrl = new URL(req.url ?? "/", "http://127.0.0.1");
+      if (reqUrl.pathname === "/_favicon/") {
+        const svg = await readFile(iconFor(reqUrl.searchParams.get("pageUrl")));
+        res.writeHead(200, { "Content-Type": "image/svg+xml" });
+        res.end(req.method === "HEAD" ? undefined : svg);
+        return;
+      }
+      const pathname = decodeURIComponent(reqUrl.pathname);
       const file = resolve(root, "." + pathname);
       const rel = file.slice(root.length + 1);
       const hidden = rel.split(sep).some((part) => part.startsWith(".") || part === "node_modules");
@@ -90,7 +124,7 @@ async function shoot(browser, origin, sc) {
     });
     page.on("request", (r) => {
       const url = r.url();
-      if (!url.startsWith(origin + "/") && !url.startsWith("data:")) problems.push("outside request: " + url);
+      if (!url.startsWith(origin + "/") && !url.startsWith("data:") && !url.startsWith("blob:")) problems.push("outside request: " + url);
     });
     await page.addInitScript((fake) => {
       globalThis.__FAKE__ = fake;

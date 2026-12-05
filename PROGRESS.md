@@ -1,11 +1,11 @@
 # PROGRESS
 plan: PLAN.md
 phase: 2 — Real site icons
-status: in-progress
+status: done
 tested: none
-untested: Phase 1
-brain: updated after Phase 1
-updated: 2026-12-05 12:00
+untested: Phases 1–2
+brain: updated after Phase 2
+updated: 2026-12-05 13:30
 
 ## About
 - Duplicate Tab Closer: Chrome/Chromium + Firefox 115.11+ extension, MV3, plain JS with // @ts-check
@@ -14,22 +14,20 @@ updated: 2026-12-05 12:00
 - github: https://github.com/Saif-Alhenaki/duplicate-tab-closer
 
 ## Steps
-- [x] 2.1 favicon permission + popup icons from Chrome's icon store — opus · real Chromium: icon shown, globe → letter
-- [x] 2.2 pack.mjs: Chrome and Firefox packages, Firefox lint — opus · lint 0 errors, 3 known warnings
-- [x] 2.3 PRIVACY, STORE, README, CHANGELOG: favicon notes — sonnet:medium · checked, Arabic lines polished
-- [~] 2.4 Real-icon popup, store and README shots — sonnet:medium (can wait)
-- [ ] 2.5 check, lint, pack; zip lists — opus
 
 ## Done
 - v1.1.0 shipped before this plan
 - Phase 1 — Version 2.0: new matcher (304 URL cases), background rewrite with auto-close and Undo, popup groups list, settings page, Arabic RTL, Alt+Shift+D, review fixes, docs and store texts, store shots, zips in dist/ (71 KB: manifest, LICENSE, 6 scripts, popup and options pages, icons, _locales en/ar); old Desktop copy in the Recycle Bin and out of GitHub Desktop (untested)
+- Phase 2 — Real site icons: Chrome popup icons from the browser's icon store ("favicon" permission, no new prompt), separate Chrome and Firefox packages, docs and store texts, re-shot popup, store and README pictures (untested)
+  - Chrome zip 72.5 KB, 20 entries, permissions tabs, storage, favicon · Firefox zip 72.5 KB, same 20 entries, permissions tabs, storage · entries: manifest.json, LICENSE, background.js, i18n.js, matcher.js, options.css/html/js, popup.css/html/js, icons/icon16, 48, 128.png, _locales/en and ar messages.json
 
 ## Parked
 
 ## Map
 - dev/shoot.mjs + dev/fake-api.js + dev/scenarios/ — preview screenshots with a fake extension API (npm run shots popup · node dev/shoot.mjs store)
 - dev/store/ — frame pages for the store and README pictures → assets/store/, assets/popup.png
-- test/url-cases.json — the "same / different" address pairs (npm run check) · npm run pack → dist/ zips (ignored)
+- test/url-cases.json — the "same / different" address pairs (npm run check) · npm run pack → dist/package-chrome, dist/package-firefox and the two zips (ignored) · npm run lint lints dist/package-firefox
+- dev/icons/ — SVG test icons the preview server answers /_favicon/ with (globe.svg = no icon); fake-api.js with firefox: true has no icon store
 - STORE.md — store texts and upload checklists · PLAN.md — the plan · CLAUDE.md — rules for every session and helper
 
 ## Decisions
@@ -51,7 +49,6 @@ updated: 2026-12-05 12:00
 - Matcher review fixes: trk, share_id, share_source and share_from are no longer global tracking (real ids on some sites; LinkedIn and Reddit rules still drop them) → 67 names, docs say 60+; Google search also keeps hl, gl, lr, cr, safe, num, filter, nfpr, ibp, uule, tbo and as_*; file:// hosts keep www. and m.
 - Firefox strict_min_version 115.11: Firefox 115.0–115.10 can't load a background with both service_worker and scripts (bug 1860304, fixed in 121 and ESR 115.11); docs say 115.11
 - Undo: a window that is gone gets a new window; a Firefox container tab comes back in its container, or in the default one if Firefox refuses (no cookies permission)
-
 - Phase 2 checked in Chromium 1255 (playwright, unpacked Chrome package): getPermissionWarningsByManifest gives only "Read your browsing history" for tabs+storage and for tabs+storage+favicon (favicon alone: "Read the icons of the websites you visit") → no new prompt on update
 - Site icons (Chromium): the popup fetches /_favicon/?pageUrl=&size=32 and compares the bytes with the store's answer for https://duplicate-tab-closer.invalid/ (the grey globe, 646 bytes); same → data: icon if the tab has one, else the letter circle; a real icon shows from a blob: address; the icon place stays empty while the local store answers; Firefox is told apart by runtime.getBrowserInfo
 - Version stays 2.0.0 (not uploaded yet): the icons go into the 2.0.0 changelog and store texts
@@ -61,4 +58,4 @@ updated: 2026-12-05 12:00
 ## Later
 
 ## Next
-Phase 1 is the plan's only phase → "test phase 1" (PLAN.md Test — Phase 1), then he uploads the two zips in dist/ with STORE.md · no app left open
+Plan's phases are done → "test phases 1-2" (PLAN.md Test — Phases 1–2), then he uploads the two zips in dist/ with STORE.md · no app left open

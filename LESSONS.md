@@ -67,3 +67,18 @@ What this project taught. The boss moves the ones that help other projects into 
 - When: stripping tracking parameters to compare tab addresses
 - Do: keep the global list to names that are never content; drop generic words only in the rule of a site where they are known tracking (LinkedIn trk, Reddit share_id); on search pages keep everything that changes the results (Google hl, gl, safe, num, as_*)
 - Status: new · From: duplicate-tab-closer, Phase 1, 2026-12-05 → brain
+
+### Before adding a Chrome permission, prove the install warning with chrome.management.getPermissionWarningsByManifest
+- Find: new permission prompt on update, extension disabled after update, permission warning, favicon permission, Read your browsing history, Read the icons of the websites you visit, getPermissionWarningsByManifest
+- When: a shipped Chrome extension gains a permission (here "favicon" next to "tabs"), Chromium 1255 through playwright-core
+- Problem: a permission that adds a new warning disables the extension on update until the user accepts; docs pages are vague about which permissions fold into another's warning
+- Do: from any page of the loaded extension call chrome.management.getPermissionWarningsByManifest(JSON.stringify({ name, version, manifest_version: 3, permissions })) for the old and the new list (no "management" permission needed) and compare the strings. Here tabs+storage and tabs+storage+favicon both gave only "Read your browsing history"; favicon alone gives "Read the icons of the websites you visit"
+- Status: proven · From: duplicate-tab-closer, Phase 2, 2026-12-05 → brain
+
+### Chrome _favicon icons: spot the grey "no icon" globe by comparing bytes with the answer for a never-visited .invalid address
+- Find: _favicon, favicon permission, pageUrl size 32, default globe icon, letter fallback, site icon in popup, chrome-extension _favicon fetch, MV3 favicon API
+- When: an MV3 extension page (popup, options) showing site icons from Chrome's local icon store
+- Problem: _favicon answers 200 with Chrome's grey globe for any page it holds no icon for, so an img onerror fallback never fires
+- Do: fetch() the _favicon address for the page and for https://<something>.invalid/ (same size); identical bytes = no icon, show your own fallback; otherwise show the bytes through URL.createObjectURL. fetch works from extension pages, the answer has no Content-Type (blob type empty, img still decodes), the globe was 646 bytes at size 32 and every unknown page gave the same bytes; nothing leaves the device (the only request besides chrome-extension:// is the blob:)
+- How it was checked: playwright-core with channel "chromium" (the cached bundled Chromium, headless) and --load-extension of the staged package; a local server served one page with a link rel=icon PNG and one without; after 3 s the popup opened as a tab showed the PNG for the first and the letter for the second. Branded Chrome refuses --load-extension, the bundled Chromium does not
+- Status: proven · From: duplicate-tab-closer, Phase 2, 2026-12-05 → brain
