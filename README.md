@@ -60,7 +60,7 @@ Only the `tabs` and `storage` permissions, plus `favicon` in Chrome and other Ch
 
 ## Browser support
 
-Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers, plus Firefox 115.11 and newer.
+Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers, plus Firefox 121 and newer.
 
 ## Install from this code
 

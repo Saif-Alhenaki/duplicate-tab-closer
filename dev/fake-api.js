@@ -171,7 +171,7 @@
     },
   };
 
-  if (cfg.firefox) fake.runtime.getBrowserInfo = async () => ({ name: "Firefox", version: "115.11" });
+  if (cfg.firefox) fake.runtime.getBrowserInfo = async () => ({ name: "Firefox", version: "121.0" });
 
   if (cfg.dark) {
     const forceDark = () => {
