@@ -1,0 +1,59 @@
+name: "Wrong or missed match"
+description: "Two addresses were treated as the same page when they are not, or the other way round."
+title: "[Match]: "
+labels: ["matching"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. A wrong match (two different pages treated as one) matters most.
+
+        Please remove private parts from the addresses first: tokens, emails, session ids.
+  - type: input
+    id: address-a
+    attributes:
+      label: "Address A"
+      placeholder: "https://example.com/page?id=1"
+    validations:
+      required: true
+  - type: input
+    id: address-b
+    attributes:
+      label: "Address B"
+      placeholder: "https://example.com/page?id=2"
+    validations:
+      required: true
+  - type: dropdown
+    id: expected
+    attributes:
+      label: "Expected"
+      options:
+        - "Same page (should close as duplicates)"
+        - "Different pages (should both stay open)"
+    validations:
+      required: true
+  - type: dropdown
+    id: what-happened
+    attributes:
+      label: "What happened"
+      options:
+        - "They were treated as the same page"
+        - "They were treated as different pages"
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: "Browser and version"
+      placeholder: "Chrome 158 or Firefox 161"
+    validations:
+      required: true
+  - type: input
+    id: extension-version
+    attributes:
+      label: "Extension version"
+      placeholder: "2.0.0"
+  - type: textarea
+    id: anything-else
+    attributes:
+      label: "Anything else"
