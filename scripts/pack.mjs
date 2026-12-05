@@ -56,6 +56,26 @@ function firefoxManifest(manifest) {
   return manifest;
 }
 
+/**
+ * Firefox Add-ons only accepts a strict_min_version it knows, and it knows release versions
+ * like "121.0", not point releases: "115.11" passed web-ext lint but the store's upload check
+ * refused it (Unknown "strict_min_version" 115.11 for Firefox).
+ * @param {any} manifest
+ */
+function checkFirefoxMinVersion(manifest) {
+  const settings = manifest.browser_specific_settings || {};
+  for (const key of ["gecko", "gecko_android"]) {
+    const min = settings[key] && settings[key].strict_min_version;
+    if (min === undefined) continue;
+    if (typeof min !== "string" || !/^\d+\.0$/.test(min)) {
+      throw new Error(
+        `browser_specific_settings.${key}.strict_min_version is "${min}", but Firefox Add-ons only accepts ` +
+          `versions in the form number.0 (for example "121.0"); fix manifest.json`,
+      );
+    }
+  }
+}
+
 /** @param {string} stageDir */
 function permissionsOf(stageDir) {
   return JSON.parse(readFileSync(join(stageDir, "manifest.json"), "utf8")).permissions || [];
@@ -67,7 +87,9 @@ function report(zipPath) {
 }
 
 async function main() {
-  const version = JSON.parse(readFileSync(join(root, "manifest.json"), "utf8")).version;
+  const rootManifest = JSON.parse(readFileSync(join(root, "manifest.json"), "utf8"));
+  checkFirefoxMinVersion(rootManifest);
+  const version = rootManifest.version;
   rmSync(join(distDir, "package"), { recursive: true, force: true }); // the single package of 2.0.0's first build
   const chromeFiles = stage(chromeDir, () => null); // the root manifest as it is
   const firefoxFiles = stage(firefoxDir, firefoxManifest);
